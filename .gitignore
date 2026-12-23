@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+*.log
+.DS_Store
+backend/data/
+.env.production
+backups/
+desktop/resources/
+desktop/src-tauri/target/
+desktop/src-tauri/binaries/*.exe
+backend/prisma/init.sql

@@ -1,0 +1,1 @@
+{"devDependencies":{"@tauri-apps/cli":"^2.0.0"},"name":"ai-social-media-automation-desktop","private":true,"scripts":{"build":"tauri build --bundles nsis","tauri":"tauri"},"version":"0.9.0"}

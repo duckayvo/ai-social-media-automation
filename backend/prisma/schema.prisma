@@ -1,0 +1,466 @@
+// AI Social Media Automation — PostgreSQL schema (Phase 1: full Module 14 model)
+// Tenant rule: every organization-owned table carries organizationId; queries must scope by it.
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+enum Role { SUPER_ADMIN ADMIN MARKETING_MANAGER CONTENT_CREATOR VIEWER }
+enum PageConnectionStatus { CONNECTED NOT_CONNECTED AUTHENTICATING TOKEN_EXPIRED MISSING_PERMISSION CONNECTION_ERROR }
+enum PostStatus { DRAFT PLANNED PENDING_PUBLISH PROCESSING PUBLISHED FAILED CANCELLED NEEDS_REAUTH }
+enum JobStatus { QUEUED PROCESSING SUCCEEDED FAILED CANCELLED }
+enum ScheduleStatus { PENDING PAUSED CANCELLED COMPLETED FAILED }
+enum MediaType { IMAGE VIDEO }
+enum NotificationType { POST_PUBLISHED POST_FAILED TOKEN_EXPIRED PERMISSION_LOST JOB_DELAYED MEDIA_UPLOAD_FAILED AI_GENERATION_FAILED SYSTEM }
+
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  passwordHash String
+  fullName String
+  isActive Boolean @default(true)
+  memberships OrganizationMember[]
+  oauthStates OAuthState[]
+  auditLogs AuditLog[]
+  notifications Notification[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  @@map("users")
+}
+model Organization {
+  id String @id @default(cuid())
+  name String
+  slug String? @unique
+  timezone String @default("Asia/Ho_Chi_Minh")
+  members OrganizationMember[]
+  oauthStates OAuthState[]
+  facebookAccounts FacebookAccount[]
+  facebookPages FacebookPage[]
+  brandProfiles BrandProfile[]
+  products Product[]
+  mediaAssets MediaAsset[]
+  contentPosts ContentPost[]
+  campaigns Campaign[]
+  aiGenerations AiGenerationHistory[]
+  publishingSchedules PublishingSchedule[]
+  publishingJobs PublishingJob[]
+  publishingLogs PublishingLog[]
+  analyticsSnapshots AnalyticsSnapshot[]
+  auditLogs AuditLog[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  @@map("organizations")
+}
+model OrganizationMember {
+  id String @id @default(cuid())
+  organizationId String
+  userId String
+  role Role @default(VIEWER)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@map("organization_members")
+}
+// Role catalogue for admin UI/documentation; the enforced value lives on OrganizationMember.role.
+model RoleDefinition {
+  id String @id @default(cuid())
+  key Role @unique
+  displayNameVi String
+  descriptionVi String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@map("roles")
+}
+model FacebookAccount {
+  id String @id @default(cuid())
+  organizationId String
+  facebookUserId String
+  displayName String?
+  // User token is stored ONLY encrypted (AES-256-GCM); never returned by API. Phase 2 populates this.
+  encryptedUserToken String?
+  tokenExpiresAt DateTime?
+  status PageConnectionStatus @default(NOT_CONNECTED)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  pages FacebookPage[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  @@unique([organizationId, facebookUserId])
+  @@index([organizationId])
+  @@map("facebook_accounts")
+}
+model FacebookPage {
+  id String @id @default(cuid())
+  organizationId String
+  facebookAccountId String?
+  pageId String // Meta Page ID
+  name String
+  pictureUrl String?
+  category String?
+  permissions Json? // granted permissions snapshot, e.g. ["pages_manage_posts"]
+  tasks Json? // Page tasks snapshot; CREATE_CONTENT required before publishing
+  publishCapable Boolean @default(false) // true only after CREATE_CONTENT (+ pages_manage_posts) verified via Meta
+  status PageConnectionStatus @default(NOT_CONNECTED)
+  lastCheckedAt DateTime?
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  facebookAccount FacebookAccount? @relation(fields: [facebookAccountId], references: [id], onDelete: SetNull)
+  token EncryptedPageToken?
+  brandProfile BrandProfile?
+  postTargets PostPageTarget[]
+  mediaAssets MediaAsset[]
+  schedules PublishingSchedule[]
+  jobs PublishingJob[]
+  analytics AnalyticsSnapshot[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  @@unique([organizationId, pageId])
+  @@index([organizationId, status])
+  @@map("facebook_pages")
+}
+model EncryptedPageToken {
+  id String @id @default(cuid())
+  facebookPageId String @unique
+  ciphertext String // v1.<iv>.<tag>.<cipher> AES-256-GCM; plaintext never stored/logged/returned
+  keyVersion Int @default(1)
+  expiresAt DateTime?
+  revokedAt DateTime?
+  page FacebookPage @relation(fields: [facebookPageId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@map("encrypted_page_tokens")
+}
+model BrandProfile {
+  id String @id @default(cuid())
+  organizationId String
+  facebookPageId String? @unique
+  brandName String
+  industry String?
+  targetCustomers String?
+  positioning String?
+  toneOfVoice String?
+  productInfo String?
+  forbiddenExpressions String?
+  preferredExpressions String?
+  contactInfo String?
+  website String?
+  defaultHashtags Json? // string[] user-supplied (Phase 4)
+  defaultCta String? // user-supplied (Phase 4)
+  language String @default("vi")
+  isOrgDefault Boolean @default(false) // org-wide fallback profile (Phase 4)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  page FacebookPage? @relation(fields: [facebookPageId], references: [id], onDelete: SetNull)
+  aiGenerations AiGenerationHistory[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  @@index([organizationId])
+  @@map("brand_profiles")
+}
+model Product {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  description String?
+  priceVnd Decimal? @db.Decimal(14, 2) // only user-supplied; AI must never invent prices
+  attributes Json?
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  @@index([organizationId])
+  @@map("products")
+}
+model MediaAsset {
+  id String @id @default(cuid())
+  organizationId String
+  folder String?
+  fileName String
+  storageKey String @unique // S3-compatible object key; bucket stays private
+  mimeType String
+  mediaType MediaType
+  sizeBytes BigInt
+  width Int?
+  height Int?
+  durationSec Int?
+  thumbnailKey String?
+  brandTag String?
+  productTag String?
+  tags Json? // string[] free tags (Phase 3)
+  facebookPageId String? // optional association to a Page
+  storageProvider String @default("local") // local (dev) | s3
+  checksumSha256 String?
+  uploadedById String?
+  campaignId String?
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  page FacebookPage? @relation(fields: [facebookPageId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  @@index([organizationId, mediaType])
+  @@index([organizationId, folder])
+  @@map("media_assets")
+}
+model Campaign {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  objective String?
+  startsAt DateTime?
+  endsAt DateTime?
+  isPaused Boolean @default(false)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  posts ContentPost[]
+  media MediaAsset[]
+  schedules PublishingSchedule[]
+  jobs PublishingJob[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  @@index([organizationId])
+  @@map("campaigns")
+}
+model ContentPost {
+  id String @id @default(cuid())
+  organizationId String
+  campaignId String?
+  title String?
+  body String
+  linkUrl String?
+  ctaText String?
+  category String? // 12 content categories (Module 4), validated in app layer
+  status PostStatus @default(DRAFT)
+  mediaIds Json? // ordered media asset ids; validated against organization
+  createdById String?
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  variations PostVariation[]
+  targets PostPageTarget[]
+  schedules PublishingSchedule[]
+  jobs PublishingJob[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  @@index([organizationId, status])
+  @@index([organizationId, createdAt])
+  @@map("content_posts")
+}
+model PostVariation {
+  id String @id @default(cuid())
+  postId String
+  label String?
+  body String
+  isSelected Boolean @default(false)
+  post ContentPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  @@index([postId])
+  @@map("post_variations")
+}
+model PostPageTarget {
+  id String @id @default(cuid())
+  postId String
+  facebookPageId String
+  customBody String? // per-Page customized content; null = same content
+  customLinkUrl String?
+  customCtaText String?
+  customMediaIds Json?
+  plannedScheduledAt DateTime? // intended time only; Phase 5 engine publishes
+  timezone String @default("Asia/Ho_Chi_Minh")
+  facebookPostId String? // set ONLY from a real Meta success response
+  status PostStatus @default(DRAFT)
+  publishedAt DateTime?
+  lastError String? // Vietnamese message of the last publish failure (Phase 5)
+  lastErrorCode Int? // Meta error code; -1 = ambiguous outcome, never auto-repost
+  schedules PublishingSchedule[]
+  jobs PublishingJob[]
+  post ContentPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  page FacebookPage @relation(fields: [facebookPageId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([postId, facebookPageId])
+  @@index([facebookPageId, status])
+  @@map("post_page_targets")
+}
+model PublishingSchedule {
+  id String @id @default(cuid())
+  organizationId String // Phase 5 tenant scope
+  campaignId String?
+  postId String
+  postPageTargetId String?
+  facebookPageId String
+  scheduledAt DateTime // stored UTC; timezone kept for display/recurrence
+  timezone String @default("Asia/Ho_Chi_Minh")
+  recurrenceRule String? // JSON simple rule {frequency,interval,count} (Phase 5)
+  status ScheduleStatus @default(PENDING)
+  isPaused Boolean @default(false)
+  cancelledAt DateTime?
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  post ContentPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  target PostPageTarget? @relation(fields: [postPageTargetId], references: [id], onDelete: Cascade)
+  page FacebookPage @relation(fields: [facebookPageId], references: [id], onDelete: Cascade)
+  jobs PublishingJob[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  @@index([organizationId, scheduledAt])
+  @@index([scheduledAt, isPaused])
+  @@index([facebookPageId])
+  @@map("publishing_schedules")
+}
+model PublishingJob {
+  id String @id @default(cuid())
+  organizationId String // Phase 5 tenant scope
+  campaignId String?
+  scheduleId String?
+  postId String
+  postPageTargetId String?
+  facebookPageId String
+  idempotencyKey String @unique // sha256(postId|pageId|scheduledAt) — duplicate prevention
+  scheduledAt DateTime
+  timezone String @default("Asia/Ho_Chi_Minh")
+  status JobStatus @default(QUEUED)
+  retryCount Int @default(0)
+  maxAttempts Int @default(5)
+  lastError String?
+  facebookPostId String?
+  startedAt DateTime?
+  finishedAt DateTime?
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  schedule PublishingSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  post ContentPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  target PostPageTarget? @relation(fields: [postPageTargetId], references: [id], onDelete: Cascade)
+  page FacebookPage @relation(fields: [facebookPageId], references: [id], onDelete: Cascade)
+  logs PublishingLog[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([organizationId, status])
+  @@index([status, scheduledAt])
+  @@index([facebookPageId])
+  @@map("publishing_jobs")
+}
+model PublishingLog {
+  id String @id @default(cuid())
+  organizationId String // Phase 5 tenant scope
+  jobId String
+  level String @default("INFO")
+  message String
+  metaErrorCode Int?
+  metaErrorSubcode Int?
+  details Json? // never contains tokens
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  job PublishingJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([organizationId, createdAt])
+  @@index([jobId, createdAt])
+  @@map("publishing_logs")
+}
+model AnalyticsSnapshot {
+  id String @id @default(cuid())
+  organizationId String? // Phase 6 tenant scope
+  facebookPageId String
+  facebookPostId String?
+  periodStart DateTime
+  periodEnd DateTime
+  reach Int?
+  impressions Int?
+  reactions Int?
+  comments Int?
+  shares Int?
+  engagedUsers Int? // post_engaged_users / page_post_engagements (Phase 6)
+  fetchedAt DateTime? // when Meta returned these numbers (Phase 6)
+  raw Json? // only metrics genuinely returned by Meta; null = unavailable, never fabricated
+  page FacebookPage @relation(fields: [facebookPageId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([facebookPageId, facebookPostId, periodStart, periodEnd])
+  @@index([facebookPageId, periodStart])
+  @@index([organizationId, fetchedAt])
+  @@map("analytics_snapshots")
+}
+model Notification {
+  id String @id @default(cuid())
+  organizationId String
+  userId String?
+  type NotificationType
+  titleVi String
+  bodyVi String?
+  isRead Boolean @default(false)
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([organizationId, isRead, createdAt])
+  @@map("notifications")
+}
+model AuditLog {
+  id String @id @default(cuid())
+  organizationId String?
+  userId String?
+  facebookPageId String?
+  action String
+  status String
+  details Json? // never contains tokens/secrets
+  ipAddress String?
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  @@index([organizationId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+model AiGenerationHistory {
+  id String @id @default(cuid())
+  organizationId String
+  userId String?
+  facebookPageId String?
+  brandProfileId String? // Phase 4
+  provider String
+  model String?
+  category String? // 1 of 12 content categories (Phase 4)
+  variantCount Int? // requested variants (Phase 4)
+  promptSummary String? // summary only; no secrets, never the API key
+  input Json? // user-supplied facts summary, org-scoped
+  output Json? // generated variants + claim warnings
+  status String @default("SUCCEEDED")
+  errorMessage String?
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  brandProfile BrandProfile? @relation(fields: [brandProfileId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  @@index([organizationId, createdAt])
+  @@map("ai_generation_history")
+}
+model SystemSetting {
+  id String @id @default(cuid())
+  organizationId String? // null = platform-wide
+  key String
+  value Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([organizationId, key])
+  @@map("system_settings")
+}
+
+// Facebook OAuth state (Phase 2): random value bound to user+organization,
+// stored ONLY as SHA-256 hash, single-use, 10-minute expiry (CSRF protection).
+model OAuthState {
+  id String @id @default(cuid())
+  stateHash String @unique
+  userId String
+  organizationId String
+  expiresAt DateTime
+  consumedAt DateTime?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([organizationId, createdAt])
+  @@index([expiresAt])
+  @@map("oauth_states")
+}

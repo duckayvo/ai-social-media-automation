@@ -1,0 +1,6 @@
+# Caddy tự xin + gia hạn chứng chỉ HTTPS Let's Encrypt cho DOMAIN.
+# Điều kiện: DNS A record của DOMAIN đã trỏ về IP VPS, cổng 80/443 mở.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy frontend:80
+}

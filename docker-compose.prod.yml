@@ -1,0 +1,194 @@
+# AI Social Media Automation — Docker Compose PRODUCTION (Phase 8)
+# Chạy: docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+# Chỉ Caddy mở cổng 80/443 ra Internet. PostgreSQL/Redis/MinIO/backend/frontend
+# chỉ nằm trong mạng nội bộ Docker.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backend-env: &backend-env
+  APP_MODE: production
+  NODE_ENV: production
+  DATABASE_URL: postgresql://${POSTGRES_USER:-ai_social}:${POSTGRES_PASSWORD:?Thieu POSTGRES_PASSWORD trong .env.production}@postgres:5432/${POSTGRES_DB:-ai_social}?schema=public
+  REDIS_URL: redis://redis:6379
+  MEDIA_STORAGE: s3
+  S3_ENDPOINT: http://minio:9000
+  TRUST_PROXY: "true"
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Thieu DOMAIN trong .env.production}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      frontend:
+        condition: service_started
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_APP_MODE: production
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: [.env.production]
+    environment: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 1G }
+
+  worker:
+    build: ./backend
+    command: ["node", "dist/workers/publishingWorker.js"]
+    restart: unless-stopped
+    env_file: [.env.production]
+    environment: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 1G }
+
+  # Chạy migration/seed thủ công theo DEPLOYMENT.md, không tự chạy khi up:
+  # docker compose -f docker-compose.prod.yml --env-file .env.production --profile tools run --rm migrate
+  migrate:
+    build:
+      context: ./backend
+      target: build
+    profiles: ["tools"]
+    command: ["npx", "prisma", "migrate", "deploy"]
+    env_file: [.env.production]
+    environment: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ai_social}
+      POSTGRES_USER: ${POSTGRES_USER:-ai_social}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Thieu POSTGRES_PASSWORD trong .env.production}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ai_social} -d ${POSTGRES_DB:-ai_social}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 1G }
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 512M }
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Thieu MINIO_ROOT_USER trong .env.production}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Thieu MINIO_ROOT_PASSWORD trong .env.production}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 512M }
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_started
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Thieu MINIO_ROOT_USER trong .env.production}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Thieu MINIO_ROOT_PASSWORD trong .env.production}
+      S3_BUCKET: ${S3_BUCKET:-ai-social-media}
+    entrypoint: >
+      /bin/sh -c "
+      for i in $$(seq 1 30); do
+        mc alias set local http://minio:9000 \"$$MINIO_ROOT_USER\" \"$$MINIO_ROOT_PASSWORD\" && break;
+        sleep 2;
+      done;
+      mc mb --ignore-existing local/\"$$S3_BUCKET\";
+      echo 'Bucket media san sang.';
+      "
+    logging: *default-logging
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  caddy_data:
+  caddy_config:
