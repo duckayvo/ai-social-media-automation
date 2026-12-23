@@ -15,6 +15,11 @@ import {
   saveDesktopSettings, type DesktopSettings,
 } from "./desktopSettings.js";
 import { countOverdueJobs } from "./desktopScheduler.js";
+import {
+  RESTART_EXIT_CODE, applyUpdate, currentAppVersion, depsFingerprintOf,
+  evaluateManifest, fetchManifest, lastFailedUpdateVersion,
+  previousOverrideVersion, rollbackUpdate,
+} from "./desktopUpdate.js";
 
 export const desktopRouter = Router();
 
@@ -42,6 +47,7 @@ desktopRouter.get("/status", desktopOnly, async (_req, res) => {
     overdueJobs,
     oauthRedirectUri: desktopOAuthRedirectUri(),
     appDataDir: getDesktopPaths()?.appDataDir ?? null,
+    version: currentAppVersion(),
   });
 });
 
@@ -155,4 +161,106 @@ desktopRouter.put("/settings", desktopOnly, requireAuth, requirePermission("sett
     settings: maskedDesktopSettings(next),
     message: "Đã lưu cài đặt (mã hoá trên máy này). Secret không hiển thị lại.",
   });
+});
+
+// --- Cập nhật tự động trong app (kiểu P-Care Auto) ---
+// Kiểm tra/áp dụng bản mới từ repo GitHub chính thức; vỏ app khởi động lại
+// backend (mã thoát 42) để chạy code mới trong app-override. Dữ liệu/token
+// giữ nguyên. Đổi vỏ/thư viện/schema thì báo cần bộ cài, không áp dụng tại chỗ.
+
+function shellVersion(): string {
+  const raw = (process.env.SHELL_VERSION ?? "").trim();
+  return /^\d+\.\d+\.\d+$/.test(raw) ? raw : currentAppVersion();
+}
+
+function bundledBackendDir(): string {
+  return (process.env.BUNDLED_BACKEND_DIR ?? "").trim();
+}
+
+async function checkForUpdate() {
+  const paths = getDesktopPaths();
+  if (!paths) throw new Error("Bản Windows chưa khởi tạo xong thư mục dữ liệu");
+  const manifest = await fetchManifest();
+  const result = evaluateManifest(manifest, {
+    currentVersion: currentAppVersion(),
+    shellVersion: shellVersion(),
+    currentDepsFingerprint: bundledBackendDir() ? depsFingerprintOf(bundledBackendDir()) : "",
+    failedVersion: lastFailedUpdateVersion(paths.appDataDir),
+  });
+  return { manifest, result, paths };
+}
+
+function scheduleRestart(res: { json: (b: unknown) => void }, body: Record<string, unknown>): void {
+  const supervised = (process.env.DESKTOP_SUPERVISED ?? "").trim().toLowerCase() === "true";
+  res.json({ ...body, restarting: supervised });
+  if (supervised) {
+    // Vỏ Tauri thấy mã thoát 42 sẽ khởi động lại backend với code mới.
+    setTimeout(() => process.exit(RESTART_EXIT_CODE), 600).unref?.();
+  }
+}
+
+desktopRouter.get("/update/check", desktopOnly, requireAuth, requirePermission("settings:manage"), async (_req, res) => {
+  try {
+    const { result, paths } = await checkForUpdate();
+    res.json({ ...result, previousVersion: previousOverrideVersion(paths.appDataDir) });
+  } catch (err) {
+    res.status(502).json({
+      error: "Chưa kiểm tra được bản cập nhật: " + (err instanceof Error ? err.message : "lỗi mạng"),
+      currentVersion: currentAppVersion(),
+    });
+  }
+});
+
+desktopRouter.post("/update/apply", desktopOnly, requireAuth, requirePermission("settings:manage"), async (req, res) => {
+  try {
+    const { manifest, result, paths } = await checkForUpdate();
+    if (!result.updateAvailable) {
+      res.status(409).json({ error: "App đang ở bản mới nhất (" + result.currentVersion + ")", ...result });
+      return;
+    }
+    if (result.requiresInstaller) {
+      res.status(409).json({ error: result.requiresInstallerReason, ...result });
+      return;
+    }
+    const applied = await applyUpdate({
+      appDataDir: paths.appDataDir,
+      manifest,
+      bundledBackendDir: bundledBackendDir() || undefined,
+      bundledFrontendDir: (process.env.BUNDLED_FRONTEND_DIST ?? "").trim() || undefined,
+    });
+    const db = await getPrisma().catch(() => null);
+    await db?.auditLog.create({
+      data: { organizationId: req.auth!.organizationId, userId: req.auth!.userId,
+        action: "desktop.update.apply", status: "SUCCESS",
+        details: { version: applied.version, downloadedFiles: applied.downloadedFiles } },
+    }).catch(() => undefined);
+    scheduleRestart(res, {
+      message: "Đã cập nhật lên bản " + applied.version + ". App đang khởi động lại, dữ liệu và token giữ nguyên.",
+      ...applied,
+    });
+  } catch (err) {
+    res.status(502).json({ error: "Cập nhật chưa thành công, app vẫn chạy bản cũ: " +
+      (err instanceof Error ? err.message : "lỗi không rõ") });
+  }
+});
+
+desktopRouter.post("/update/rollback", desktopOnly, requireAuth, requirePermission("settings:manage"), async (req, res) => {
+  const paths = getDesktopPaths();
+  if (!paths) { res.status(503).json({ error: "Bản Windows chưa khởi tạo xong thư mục dữ liệu" }); return; }
+  try {
+    const rolled = rollbackUpdate(paths.appDataDir);
+    const db = await getPrisma().catch(() => null);
+    await db?.auditLog.create({
+      data: { organizationId: req.auth!.organizationId, userId: req.auth!.userId,
+        action: "desktop.update.rollback", status: "SUCCESS", details: { version: rolled.version } },
+    }).catch(() => undefined);
+    scheduleRestart(res, {
+      message: rolled.version
+        ? "Đã quay lui về bản " + rolled.version + ". App đang khởi động lại."
+        : "Đã quay lui về bản đóng gói trong bộ cài. App đang khởi động lại.",
+      version: rolled.version,
+    });
+  } catch (err) {
+    res.status(409).json({ error: err instanceof Error ? err.message : "Không quay lui được" });
+  }
 });

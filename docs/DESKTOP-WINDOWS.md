@@ -12,7 +12,7 @@ Meta App cá nhân của anh (miễn phí, tạo một lần).
 
 ## 1. Cài đặt
 
-1. Tải bộ cài `AI Social Media Automation_0.9.0_x64-setup.exe` từ trang
+1. Tải bộ cài `AI Social Media Automation_0.9.1_x64-setup.exe` từ trang
    Releases của kho GitHub `duckayvo/ai-social-media-automation`.
 2. Bấm đúp chạy. Bộ cài chưa có chữ ký số nên Windows SmartScreen có thể
    hiện cảnh báo "Windows protected your PC": bấm **More info → Run anyway**
@@ -76,9 +76,13 @@ và không tạo nội dung giả; các chức năng khác vẫn dùng bình th�
 - Thư mục dữ liệu hiện trong **Cài đặt hệ thống** (thường là
   `%APPDATA%\vn.duckayvo.ai-social-media-automation`). Sao lưu = thoát hẳn
   app rồi sao chép cả thư mục này. Khôi phục = chép đè lại đúng vị trí.
-- Cập nhật: **Cài đặt hệ thống → Kiểm tra bản cập nhật**, hoặc tải bộ cài
-  mới từ Releases và cài đè lên bản cũ. Dữ liệu, token Fanpage và cài đặt
-  giữ nguyên vì nằm ở thư mục dữ liệu riêng.
+- Cập nhật tự động trong app (từ bản 0.9.1, giống P-Care Auto): **Cài đặt
+  hệ thống → Kiểm tra bản cập nhật → Cập nhật ngay**. App tự tải bản mới từ
+  kho GitHub chính thức, kiểm tra SHA-256 từng tệp, áp dụng và tự khởi động
+  lại; dữ liệu, Fanpage đã kết nối và token giữ nguyên, không cần cài lại
+  hay bấm Run workflow. Có nút **Quay lui** về bản trước; bản mới khởi động
+  lỗi thì app tự quay lui. Chỉ khi đổi vỏ app/thư viện/cấu trúc dữ liệu mới
+  cần cài bộ cài mới một lần — app sẽ báo rõ trường hợp đó.
 
 ## 7. Sự cố thường gặp
 

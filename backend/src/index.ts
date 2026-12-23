@@ -9,7 +9,8 @@ if (isDesktopMode()) {
   const initSql = (process.env.DESKTOP_INIT_SQL ?? "").trim();
   try {
     const db = await getPrisma();
-    const { created } = await ensureDesktopDatabase(db, initSql);
+    const { created } = await ensureDesktopDatabase(
+      db, initSql, (process.env.DESKTOP_MIGRATIONS_DIR ?? "").trim());
     console.log("[desktop] dữ liệu tại " + paths.appDataDir + (created ? " (đã tạo cơ sở dữ liệu lần đầu)" : ""));
   } catch (err) {
     console.error("[desktop] không khởi tạo được cơ sở dữ liệu:", err instanceof Error ? err.message : "unknown");

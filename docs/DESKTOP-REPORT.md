@@ -1,6 +1,6 @@
 # Báo cáo chuyển đổi bản Windows desktop (không VPS)
 
-Ngày: 23/12/2026 · Phiên bản: 0.9.0 · Bản web/VPS (Phase 1–8) giữ nguyên,
+Ngày: 23/12/2026 · Phiên bản: 0.9.1 · Bản web/VPS (Phase 1–8) giữ nguyên,
 desktop là chế độ bổ sung `DESKTOP_MODE=true` trong cùng mã nguồn.
 
 ## Đã chuyển đổi
@@ -32,8 +32,22 @@ desktop là chế độ bổ sung `DESKTOP_MODE=true` trong cùng mã nguồn.
   `resources/frontend-dist`.
 - **Build trên GitHub:** `desktop/build-windows.yml` build trên
   windows-latest (backend SQLite + test, giao diện, staging resources, tải
-  Node sidecar, Tauri NSIS) và đăng Release khi đẩy thẻ `v*`. Kiểm tra cập
-  nhật trong app đối chiếu Releases của `duckayvo/ai-social-media-automation`.
+  Node sidecar, Tauri NSIS) và đăng Release khi đẩy thẻ `v*`.
+- **Cập nhật tự động trong app (0.9.1, kiểu P-Care Auto):** payload lớp
+  tính năng (backend/dist + frontend/dist + prisma init/migrations, khoảng
+  0,7 MB, không gồm vỏ Tauri/Node/node_modules) nằm trong repo tại
+  `update/manifest.json` + `update/payload/`, sinh bằng
+  `scripts/publish-update.mjs`. App kiểm tra/tải qua HTTPS từ
+  raw.githubusercontent.com, kiểm SHA-256 từng tệp (tệp không đổi tái dùng
+  tại chỗ), staging rồi hoán đổi nguyên tử vào `app-data/app-override`,
+  giữ `app-override-prev` để quay lui; backend thoát mã 42, vỏ Tauri khởi
+  động lại và ưu tiên override mới hơn bản đóng gói (node_modules dùng
+  chung qua junction). Bản mới sập trong 30 giây đầu thì vỏ tự quay lui và
+  ghi `updates/last-failed.json`. Migration SQLite đánh số trong payload
+  chạy một lần lúc khởi động (`_asma_migrations`). Đổi vỏ app, thư viện
+  hoặc schema DB (depsFingerprint/minShellVersion) thì app chặn cập nhật
+  tại chỗ và báo cần bộ cài mới. Sau bộ cài 0.9.1 (lần thủ công cuối),
+  sửa lỗi/tính năng thường ngày không cần Run workflow/cài lại.
 
 ## Khác bản VPS
 

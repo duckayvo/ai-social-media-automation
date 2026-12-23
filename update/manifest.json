@@ -1,0 +1,593 @@
+{
+  "version": "0.9.1",
+  "minShellVersion": "0.9.1",
+  "notes": "Thêm cập nhật tự động trong app: từ bản này, sửa lỗi và tính năng mới áp dụng ngay trong Cài đặt hệ thống, không cần cài lại.",
+  "depsFingerprint": "2bbac8da8ab88a00926d2c92f41049840a3ae252f6591567b896e5dacfeaf33e",
+  "files": [
+    {
+      "path": "backend/dist/app.d.ts",
+      "sha256": "517e4551330bbdeba49dd59de4b178e460f99dea3d5a7660f9cdb410306ed3a3",
+      "size": 82
+    },
+    {
+      "path": "backend/dist/app.js",
+      "sha256": "d1fb2b0c7ddb06068c514376e25ef73e6177880948e1d3407731566d55e1c36c",
+      "size": 5556
+    },
+    {
+      "path": "backend/dist/config/env.d.ts",
+      "sha256": "8518c1c3dda611c1bec9e8a6df1db63cae309dfead9a15a1f7c94c14e8e541cf",
+      "size": 495
+    },
+    {
+      "path": "backend/dist/config/env.js",
+      "sha256": "cd0bbe69e6c06b1a01c0bd5b44b22adf6d21dcd612797e50d6041606c7187db9",
+      "size": 2459
+    },
+    {
+      "path": "backend/dist/config/prisma.d.ts",
+      "sha256": "991eb40b4d73609320b3ea08438b87d0f7acedc114356675ebc057fa1b940ba6",
+      "size": 106
+    },
+    {
+      "path": "backend/dist/config/prisma.js",
+      "sha256": "0244342b04a8c8f6934373bdac11169e6b1c97b1119cc55777895b4a6f1972d9",
+      "size": 661
+    },
+    {
+      "path": "backend/dist/desktop/desktop.routes.d.ts",
+      "sha256": "e567a8cb8c21807245d252d617ec2049a5d68cfb509f9d880c015db962f46323",
+      "size": 80
+    },
+    {
+      "path": "backend/dist/desktop/desktop.routes.js",
+      "sha256": "b7452d440d139296d8e83746807f31242d03fe94d5aa9fb353cce7fccb3d4194",
+      "size": 12682
+    },
+    {
+      "path": "backend/dist/desktop/desktopBootstrap.d.ts",
+      "sha256": "71996a64b5129e69f0adc3a1a55ca64396221802ab33b59cc1525ab1ce1a1261",
+      "size": 1308
+    },
+    {
+      "path": "backend/dist/desktop/desktopBootstrap.js",
+      "sha256": "6a063d28c60553cd38b49e97a55db87ff1c527ddd59665177cdadbdf3d7ca458",
+      "size": 5472
+    },
+    {
+      "path": "backend/dist/desktop/desktopConfig.d.ts",
+      "sha256": "7776e7edd7a31a321b3c66a945b45ef8e9438b959f7069abe174bd465102ce87",
+      "size": 1505
+    },
+    {
+      "path": "backend/dist/desktop/desktopConfig.js",
+      "sha256": "caa16b1206b92ab2e507fc27cf1528bf062e8275b94b3d7cebf150901a7a3066",
+      "size": 2889
+    },
+    {
+      "path": "backend/dist/desktop/desktopScheduler.d.ts",
+      "sha256": "6ecc9703e96464721ad100c05e07547379793dfd67ea870d79b23229ec6d5820",
+      "size": 738
+    },
+    {
+      "path": "backend/dist/desktop/desktopScheduler.js",
+      "sha256": "556bcd709d2d0fb7cb5e501973f5798cd17732d8e81ac272727b1a84d3a5b60f",
+      "size": 3344
+    },
+    {
+      "path": "backend/dist/desktop/desktopSettings.d.ts",
+      "sha256": "f8df3126510c88af1a721f26e3c5639441d939411cd45a183c820a4143717490",
+      "size": 1086
+    },
+    {
+      "path": "backend/dist/desktop/desktopSettings.js",
+      "sha256": "c2281e1ebb78d973a3667928a2e89cb00862a3b2ca0d21b3abd694a0d0de6466",
+      "size": 3586
+    },
+    {
+      "path": "backend/dist/desktop/desktopUpdate.d.ts",
+      "sha256": "c88afca442133dfebdc5df246a72432c2886c1f8da043c35cd1ae6b5bb4f3fa4",
+      "size": 3770
+    },
+    {
+      "path": "backend/dist/desktop/desktopUpdate.js",
+      "sha256": "0e24c4af6c9aba55e9575dc46b4a3e7977672225f8df62dcbc9452e26a46edaf",
+      "size": 13922
+    },
+    {
+      "path": "backend/dist/index.d.ts",
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+      "size": 11
+    },
+    {
+      "path": "backend/dist/index.js",
+      "sha256": "e6b3cd4b5ce2e6e00fb4e0bb34d76890760667147bb7e69aae71ae0d7c14de2f",
+      "size": 2586
+    },
+    {
+      "path": "backend/dist/middleware/auth.d.ts",
+      "sha256": "e3f896efaa3e2ffb605c821a496ebd4c19a42a74cd27e7ad363e62216e60eae5",
+      "size": 669
+    },
+    {
+      "path": "backend/dist/middleware/auth.js",
+      "sha256": "3159aa0d3e9aef7aac77269967364486980f76a936111b00c2dba32d643f3f55",
+      "size": 2577
+    },
+    {
+      "path": "backend/dist/modules/ai/ai.routes.d.ts",
+      "sha256": "f9c83a428529a6e12ae1fea72ad9276f32e0773bc1b617bf69d909bfca6ae23f",
+      "size": 75
+    },
+    {
+      "path": "backend/dist/modules/ai/ai.routes.js",
+      "sha256": "b4d214cbbb3ec1b98d5fcca9f0e20d25a33a47d44e85dfd9447defdf66e090a7",
+      "size": 7539
+    },
+    {
+      "path": "backend/dist/modules/ai/ai.service.d.ts",
+      "sha256": "7f1be3320e96d244eafbc2f6b03d77935fc3944d2d531162d5daa53ed538f2aa",
+      "size": 1932
+    },
+    {
+      "path": "backend/dist/modules/ai/ai.service.js",
+      "sha256": "0600ef0a0acb97baf88fe5eac4382c7584e9f8186a94a1b9ac7304a547737cae",
+      "size": 11783
+    },
+    {
+      "path": "backend/dist/modules/ai/aiConfig.d.ts",
+      "sha256": "e1381af3ba942ab996014ebf38bf50ce16e95fb9518e3babde4f28031687eae5",
+      "size": 841
+    },
+    {
+      "path": "backend/dist/modules/ai/aiConfig.js",
+      "sha256": "88da2b71b45f5c3bb3dd641e7f0e912517f01084a19f6ba1b4ece8aaaf6aaf1e",
+      "size": 2591
+    },
+    {
+      "path": "backend/dist/modules/ai/aiProvider.d.ts",
+      "sha256": "34aaf253b644d5b8fb839c42c23c15037c04fc7346b6a8b493673e92e400e3a6",
+      "size": 632
+    },
+    {
+      "path": "backend/dist/modules/ai/aiProvider.js",
+      "sha256": "20649cf600531c61711ef3dc9f1526639efd673bb23659191c2f08d036d1bad2",
+      "size": 4911
+    },
+    {
+      "path": "backend/dist/modules/ai/aiValidation.d.ts",
+      "sha256": "7143b1b33b93c2db939de9c7e38ed49d0a502fbb45e5af65c1125e4f012555d9",
+      "size": 2210
+    },
+    {
+      "path": "backend/dist/modules/ai/aiValidation.js",
+      "sha256": "ab27af3d2e698579c6a3024f12a2754752fea59c69eebec917fde00c8044ec80",
+      "size": 7557
+    },
+    {
+      "path": "backend/dist/modules/ai/calendarSuggestions.d.ts",
+      "sha256": "03dad6984a0e4c0522a65c5c119b40b8edc9f9073c4001b550d48d0bfcaf52d5",
+      "size": 731
+    },
+    {
+      "path": "backend/dist/modules/ai/calendarSuggestions.js",
+      "sha256": "ea85748e740d9c05ae4e0f6d09f83e6ca3d6a0c9d29be11e5851a27bad5d73d2",
+      "size": 3759
+    },
+    {
+      "path": "backend/dist/modules/ai/claimChecker.d.ts",
+      "sha256": "a7bada8375a6fe63c0d79fbf8c9df55831eb6982bb651bb94c725ec8dbd2ef44",
+      "size": 383
+    },
+    {
+      "path": "backend/dist/modules/ai/claimChecker.js",
+      "sha256": "9848aeb45de4bfc580ef6aa1976c47179cc92d5ab430febb5a6dc2e26c88140d",
+      "size": 5531
+    },
+    {
+      "path": "backend/dist/modules/ai/promptBuilder.d.ts",
+      "sha256": "172dd26487a0f285aa5b0e8f9dfaaa6b7683a78ee9924ea65e21a031a651e1b8",
+      "size": 732
+    },
+    {
+      "path": "backend/dist/modules/ai/promptBuilder.js",
+      "sha256": "a9947f8ee69d5e554a428d1ce9dc8376f33d85076640ae9daaa2c317771a0d4c",
+      "size": 5287
+    },
+    {
+      "path": "backend/dist/modules/analytics/analytics.routes.d.ts",
+      "sha256": "ecbdefe6bd922db8cc0990f74dfe0cf9e525d26e14d6ed7e3d2c7c501e9004b4",
+      "size": 82
+    },
+    {
+      "path": "backend/dist/modules/analytics/analytics.routes.js",
+      "sha256": "1456f9284cebb0469ae81734af326906a39673cdbfd411e5f44d3c094be21ebe",
+      "size": 6397
+    },
+    {
+      "path": "backend/dist/modules/analytics/analytics.service.d.ts",
+      "sha256": "05d09b7270f2ebf70fba04fa17c3e88450355201516ad781d0aa85ba1eb5a4f7",
+      "size": 4011
+    },
+    {
+      "path": "backend/dist/modules/analytics/analytics.service.js",
+      "sha256": "c1d79b47da36c2a6f3df3d5a36416e3f3cc7ecee0b0061cd2d93b8e0b129a0ce",
+      "size": 20607
+    },
+    {
+      "path": "backend/dist/modules/analytics/analyticsLogic.d.ts",
+      "sha256": "08f5f7c96a6af285ee443c75bf1633dc094c0cc03c07f8e7edc58c2038bde422",
+      "size": 3420
+    },
+    {
+      "path": "backend/dist/modules/analytics/analyticsLogic.js",
+      "sha256": "d09e1267a38260073777e99cf31fdf8262077d235f8d8bb85262b7e06ac49db5",
+      "size": 7947
+    },
+    {
+      "path": "backend/dist/modules/analytics/metaInsights.d.ts",
+      "sha256": "3bcb278bd4ff1de569ac26d906acf60df45058f63e203c064595d8d64b78ffd2",
+      "size": 1316
+    },
+    {
+      "path": "backend/dist/modules/analytics/metaInsights.js",
+      "sha256": "d0b5e84d7341765449e3408e47a6ecbdc46997ed8d3a5908072f7962cbe1cc65",
+      "size": 3377
+    },
+    {
+      "path": "backend/dist/modules/auth/auth.routes.d.ts",
+      "sha256": "2cab4f2fc5945f06c8e964f0742b4eec36061e03aee6cd9d159a21a52121dfb7",
+      "size": 77
+    },
+    {
+      "path": "backend/dist/modules/auth/auth.routes.js",
+      "sha256": "d9f31472381f6b544baeab16f71a45ae16cdb0b678ee33b0191d6345154e901d",
+      "size": 6136
+    },
+    {
+      "path": "backend/dist/modules/facebook/dataDeletion.d.ts",
+      "sha256": "64647a44cec76700512fab3b2f90d5039536c100d12523c290ce3045bd5caf02",
+      "size": 719
+    },
+    {
+      "path": "backend/dist/modules/facebook/dataDeletion.js",
+      "sha256": "b678c33e1e2f5058f302608087c4020beb4ec78b57b0990382c7e3cf767f858a",
+      "size": 2947
+    },
+    {
+      "path": "backend/dist/modules/facebook/facebook.routes.d.ts",
+      "sha256": "7d895fbd0695ed0eb0680ff9cf88128c309d3307b6221f6cc2ff16480aa85b09",
+      "size": 256
+    },
+    {
+      "path": "backend/dist/modules/facebook/facebook.routes.js",
+      "sha256": "359a6fd4306ab33d39defe7fa2c2db25df24576f20971a84cadba1ee039c4b16",
+      "size": 8864
+    },
+    {
+      "path": "backend/dist/modules/facebook/facebook.service.d.ts",
+      "sha256": "4998994bf181f49b0626f125c46af3f910780b23bcde5fc9050fab56f441a1b6",
+      "size": 2117
+    },
+    {
+      "path": "backend/dist/modules/facebook/facebook.service.js",
+      "sha256": "f2f71e7219da7adf55a4f6fd91fd4b5d7319703554e0ca1c50275f41923ee74d",
+      "size": 15715
+    },
+    {
+      "path": "backend/dist/modules/facebook/metaClient.d.ts",
+      "sha256": "0d4a9352becfd3bd9ac35de798faa713d5a43c2d59d15c500a3e1f5b80c06dd7",
+      "size": 1867
+    },
+    {
+      "path": "backend/dist/modules/facebook/metaClient.js",
+      "sha256": "5f0603fb4db2e5ff717fd668b5cd455e56c39dc678a77e0f31b07ad3f122297d",
+      "size": 5846
+    },
+    {
+      "path": "backend/dist/modules/facebook/metaConfig.d.ts",
+      "sha256": "3c5e2d675e990c427a50237c393fc13d352a1de2a9a129b125707a142945f16b",
+      "size": 1291
+    },
+    {
+      "path": "backend/dist/modules/facebook/metaConfig.js",
+      "sha256": "7942520bcb0782c17feeda9d2da77abf99c965f1c023623443c463d7657d5821",
+      "size": 2712
+    },
+    {
+      "path": "backend/dist/modules/facebook/metaErrors.d.ts",
+      "sha256": "abefcefcd26e79d0d1464465c3b5cf91d6a6113ab84ac81fc923652a9a0fe7d0",
+      "size": 737
+    },
+    {
+      "path": "backend/dist/modules/facebook/metaErrors.js",
+      "sha256": "526a15251d57fca85231744e3afac7cc2d67ea387e74a3dea369ef04d72e24ed",
+      "size": 2614
+    },
+    {
+      "path": "backend/dist/modules/facebook/oauthState.d.ts",
+      "sha256": "4a92d5e1c581bc5a6ac9546c5146bd72f3a5eb8055af3477a5fc7971262e94e4",
+      "size": 594
+    },
+    {
+      "path": "backend/dist/modules/facebook/oauthState.js",
+      "sha256": "ec668ab73fbbbe4cb2de79c410f0037edbafced6f9b7e862e2af78ef323cf903",
+      "size": 1691
+    },
+    {
+      "path": "backend/dist/modules/facebook/pageStatus.d.ts",
+      "sha256": "6f81d057dfcbd10c14ce0718bf8759bf35aba3853f09a59b37d385cf8cb47b82",
+      "size": 924
+    },
+    {
+      "path": "backend/dist/modules/facebook/pageStatus.js",
+      "sha256": "033a739d9f2d3e00f90b68e42e1c11f32732760531913755899e808c807bca39",
+      "size": 1212
+    },
+    {
+      "path": "backend/dist/modules/health/health.routes.d.ts",
+      "sha256": "4c5d134145ec1417f22dfc9acf3b85cdea4c14c295ce47770817e2d082c01fbf",
+      "size": 148
+    },
+    {
+      "path": "backend/dist/modules/health/health.routes.js",
+      "sha256": "677a46012b10892f171d629c5b1ff3213c224854155796c91752163034e2b14d",
+      "size": 4461
+    },
+    {
+      "path": "backend/dist/modules/media/media.routes.d.ts",
+      "sha256": "3ab61ccc0ef0f33596d948a2c9e1bce00d0824088330205dc99a9ba23e6efb8b",
+      "size": 78
+    },
+    {
+      "path": "backend/dist/modules/media/media.routes.js",
+      "sha256": "a2797aa6dd4570406666393f1780d0dbbd645655fe1e836cbd1effbaa3a14b6f",
+      "size": 6040
+    },
+    {
+      "path": "backend/dist/modules/media/media.service.d.ts",
+      "sha256": "bbcfbf133b32a3c7dd9ae69b9e00aaccaf724c77b3d7d3cb94a5200c7abd9748",
+      "size": 1465
+    },
+    {
+      "path": "backend/dist/modules/media/media.service.js",
+      "sha256": "09d256d29057e95070ba4dcd01bc249a6d25de4af0ac8dc270dfeda1c3cc4c04",
+      "size": 9017
+    },
+    {
+      "path": "backend/dist/modules/media/mediaStorage.d.ts",
+      "sha256": "c1be5ef77214d36e734f26288a5dc583943732fde44bcb98f99d7739cc5442fd",
+      "size": 1116
+    },
+    {
+      "path": "backend/dist/modules/media/mediaStorage.js",
+      "sha256": "e16de653a22cb3b03918f363b0fcadf1335ce1214f70bf9846a866ffcb953176",
+      "size": 5921
+    },
+    {
+      "path": "backend/dist/modules/media/mediaValidation.d.ts",
+      "sha256": "bd4cad9b2ae8a55b2fadc8264f1830e168b830eb0b0ad03a622c9089d7695d56",
+      "size": 731
+    },
+    {
+      "path": "backend/dist/modules/media/mediaValidation.js",
+      "sha256": "e95b84303d40f9e5b3786e3c0eb3ed1ffd07c8d458ccf1f8d796dcd2ee3e1c21",
+      "size": 5646
+    },
+    {
+      "path": "backend/dist/modules/notifications/notifications.service.d.ts",
+      "sha256": "62a075514a931cfa212ccac2ffe4ebdc2f0abf4329e70e8660a2b991d8b1da0e",
+      "size": 1189
+    },
+    {
+      "path": "backend/dist/modules/notifications/notifications.service.js",
+      "sha256": "ccec034cf94ddd3a954622da37b7cebb2a3e22379266cc7b2f5f0e356d4f6e42",
+      "size": 3779
+    },
+    {
+      "path": "backend/dist/modules/posts/postValidation.d.ts",
+      "sha256": "60b909750659222a72131a1764dd6e5d7e4d5986e306b0d0f18f59bd58c75498",
+      "size": 2815
+    },
+    {
+      "path": "backend/dist/modules/posts/postValidation.js",
+      "sha256": "3e5dea23af1bb295bbed9aecac9408e4a3dda0a8a3f13a19d68c1ee83620e8c2",
+      "size": 7791
+    },
+    {
+      "path": "backend/dist/modules/posts/posts.routes.d.ts",
+      "sha256": "d00b870d98ba854ffb5000e911e83410f854839f21188f45d8b1ced8472dd006",
+      "size": 78
+    },
+    {
+      "path": "backend/dist/modules/posts/posts.routes.js",
+      "sha256": "0b629da4dddea4a606ceac419a3830519881f8dad69da1f4e3aa759680636508",
+      "size": 5112
+    },
+    {
+      "path": "backend/dist/modules/posts/posts.service.d.ts",
+      "sha256": "05f98942da617cb0f0318e9cfae595e87d8d04fc0d388a1faf3edaca74f6a57e",
+      "size": 1381
+    },
+    {
+      "path": "backend/dist/modules/posts/posts.service.js",
+      "sha256": "7f510c3e05057ce6339e3b3f016b59f5a97f309aaaffaf2fadc1a8e2f407fe79",
+      "size": 11885
+    },
+    {
+      "path": "backend/dist/modules/publishing/metaPublisher.d.ts",
+      "sha256": "d3be4480c65f8830db7dc8be8e7484a1426da61de5a1ec28a4e0e311426d6988",
+      "size": 2146
+    },
+    {
+      "path": "backend/dist/modules/publishing/metaPublisher.js",
+      "sha256": "7ac21f8a945eb8e3f05421dc3cc66909f4787e581df9bdc9e8cc7668eafcbd8c",
+      "size": 4308
+    },
+    {
+      "path": "backend/dist/modules/publishing/publishLogic.d.ts",
+      "sha256": "f09f34d2d27f737f32bace2457ccd5402fbeb64ed72409b93657bf9c2663ff40",
+      "size": 2544
+    },
+    {
+      "path": "backend/dist/modules/publishing/publishLogic.js",
+      "sha256": "12c3fbe90e8fb3cc7afd84a795d17d3ab00f17aadd798afc30379f38c32799ab",
+      "size": 8861
+    },
+    {
+      "path": "backend/dist/modules/publishing/publishing.routes.d.ts",
+      "sha256": "587e9c1075d0997100bc0a4775f3bccaf96f808a8ad4f2fa651c73da931154b3",
+      "size": 83
+    },
+    {
+      "path": "backend/dist/modules/publishing/publishing.routes.js",
+      "sha256": "f81abb1b4e58f37192ebf2efe50f9eade50e4d453f0a4dd843009f097ecad82d",
+      "size": 7920
+    },
+    {
+      "path": "backend/dist/modules/publishing/publishing.service.d.ts",
+      "sha256": "838f9edf33e431eb74ea69807afdf74bc5c613bb5073cd817ae8f93841a99500",
+      "size": 4345
+    },
+    {
+      "path": "backend/dist/modules/publishing/publishing.service.js",
+      "sha256": "c5564edcfeb18fc32a9752b57110af8042c5f913fabcbdde8e371f4ade54cf1c",
+      "size": 38724
+    },
+    {
+      "path": "backend/dist/queues/insightsQueue.d.ts",
+      "sha256": "99ffabe2138def496cc2a0ff3f3632e950dc4039d82c62bd613b701753d007f9",
+      "size": 401
+    },
+    {
+      "path": "backend/dist/queues/insightsQueue.js",
+      "sha256": "c6d28777f87de3c0bc9e8db04a1c6dc0f3f33a2c7bf7eff85a0e97b867eb47b5",
+      "size": 1805
+    },
+    {
+      "path": "backend/dist/queues/publishingQueue.d.ts",
+      "sha256": "99a585ad47d21b784793615071c1429c4edf7f3ca25b98e33a33b7d892dec15c",
+      "size": 1217
+    },
+    {
+      "path": "backend/dist/queues/publishingQueue.js",
+      "sha256": "c3a60bfdba15c751a0bba6ffcffae6df1e5cca573c9128dc3c11cd7cd0a5321c",
+      "size": 3342
+    },
+    {
+      "path": "backend/dist/utils/encryption.d.ts",
+      "sha256": "209a8a5bdb991b6f9a6d048fd61b1c511bb9ccfacc40b92328c89fc6c010f2c0",
+      "size": 230
+    },
+    {
+      "path": "backend/dist/utils/encryption.js",
+      "sha256": "9b14b877d72487a9c12c89b5572ac4bd7d6127e7c49cff14136f3da2c2921ddc",
+      "size": 1453
+    },
+    {
+      "path": "backend/dist/utils/loginGuard.d.ts",
+      "sha256": "706d7b95966714b1588ee5a64078cfbabffe8444fe56fce243fbfd785710a688",
+      "size": 615
+    },
+    {
+      "path": "backend/dist/utils/loginGuard.js",
+      "sha256": "de9cff2bd36a7ba9572a82ca4bc969303b1114bd9c44fe9acbc64fc25ff416cd",
+      "size": 1477
+    },
+    {
+      "path": "backend/dist/utils/notify.d.ts",
+      "sha256": "3c1aef383d09926debf1d63c8a25c98ee01cee111288313efefaa1f6e27881ac",
+      "size": 378
+    },
+    {
+      "path": "backend/dist/utils/notify.js",
+      "sha256": "5b350619b22cbc72b3d4d12dfb8b83bffce4b3d25025ae6019e35fb0ac115177",
+      "size": 297
+    },
+    {
+      "path": "backend/dist/utils/password.d.ts",
+      "sha256": "34ff1a2a60bd9e02b1361c0b0b4db8746d42620ebcfa677ce5bbc741f1c0d28f",
+      "size": 237
+    },
+    {
+      "path": "backend/dist/utils/password.js",
+      "sha256": "c14aff15e0748aca45fca87df1e01b61da3daa5d12f7e68125a32db6e053104a",
+      "size": 1497
+    },
+    {
+      "path": "backend/dist/utils/rbac.d.ts",
+      "sha256": "b3afd3e993366764227b51cbc981433f9478f83992284fdacb03afc9a0c30eec",
+      "size": 661
+    },
+    {
+      "path": "backend/dist/utils/rbac.js",
+      "sha256": "531b84cab158df6a5a8898c2f16e5c0cf78a0d9fb924c2d63aa5e9b21aa2922f",
+      "size": 1378
+    },
+    {
+      "path": "backend/dist/utils/scheduler.d.ts",
+      "sha256": "7d404afb2da909f32fcbb534983ca3bf8d677d45450c18113ecff4dbf3299658",
+      "size": 633
+    },
+    {
+      "path": "backend/dist/utils/scheduler.js",
+      "sha256": "895abcafd7dd14a880874573a47afa57e79a19d78272df4e5a75ac2f440e75a3",
+      "size": 1304
+    },
+    {
+      "path": "backend/dist/utils/session.d.ts",
+      "sha256": "ba7de34d86b80769a83067f1ea2e1c6ab17a135435e24bae516d7b4d6cc1a948",
+      "size": 747
+    },
+    {
+      "path": "backend/dist/utils/session.js",
+      "sha256": "58bbdd30125dd9af2439dff7297ffffdf74e467c3174f059df84257d8c133745",
+      "size": 3039
+    },
+    {
+      "path": "backend/dist/utils/tenant.d.ts",
+      "sha256": "cf267fd9bf03510cc323b80e4e9169a4327fac48116195febbd36f8175743be4",
+      "size": 437
+    },
+    {
+      "path": "backend/dist/utils/tenant.js",
+      "sha256": "b2fc07e126c2f80ba322c64fdcdebfb67503899446cfd4c05039383d7e8c1bd9",
+      "size": 823
+    },
+    {
+      "path": "backend/dist/workers/publishingWorker.d.ts",
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+      "size": 11
+    },
+    {
+      "path": "backend/dist/workers/publishingWorker.js",
+      "sha256": "73c953215d26f548c741723524ed9c47e1e1b74e57b0be5e2db859a5e77443e6",
+      "size": 3320
+    },
+    {
+      "path": "backend/package.json",
+      "sha256": "855363ccf8c83ac73e58222e955ac2847707db62120b8194cd3575f58fc397d1",
+      "size": 1008
+    },
+    {
+      "path": "backend/prisma/schema.sqlite.prisma",
+      "sha256": "bb38495c58b2e74f166f41ee5e09e564e81bb2e7df7d09b5ba614572153cc76c",
+      "size": 16556
+    },
+    {
+      "path": "frontend/assets/index-cW-JqJ_j.js",
+      "sha256": "829829afa1ad8276f8b10d0933d5e80efa84b25ff14c04278a392efb5daa784f",
+      "size": 252832
+    },
+    {
+      "path": "frontend/assets/index-qdpNYYSf.css",
+      "sha256": "128f55f9f2ec4d662c60838b8fbce74023fed56a0aed2b05bb0d250ffc2d1e80",
+      "size": 20091
+    },
+    {
+      "path": "frontend/index.html",
+      "sha256": "68b86499fd3e2321d506c64434bba74809f69b1e713e8c4836307a63236327b1",
+      "size": 454
+    }
+  ]
+}
