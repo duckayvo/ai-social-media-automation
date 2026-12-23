@@ -15,6 +15,7 @@ const sourcePath = join(root, "backend", "prisma", "schema.prisma");
 const targetPath = join(root, "backend", "prisma", "schema.sqlite.prisma");
 
 export function toSqliteSchema(source) {
+  source = source.replace(/\r\n/g, "\n"); // checkout Windows CRLF: regex neo \n phải khớp
   const enums = new Map();
   for (const match of source.matchAll(/^enum\s+(\w+)\s*\{([^}]*)\}/gm)) {
     enums.set(match[1], match[2].trim().split(/\s+/).filter(Boolean));

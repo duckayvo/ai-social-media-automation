@@ -10,7 +10,7 @@ if (!existsSync(file)) {
   copyFileSync(".env.production.example", file);
   console.log("Đã tạo .env.production từ file mẫu.");
 }
-let text = readFileSync(file, "utf8");
+let text = readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // chuẩn hoá CRLF (Windows)
 const gen = {
   POSTGRES_PASSWORD: () => randomBytes(24).toString("base64url"),
   JWT_SECRET: () => randomBytes(48).toString("base64url"),

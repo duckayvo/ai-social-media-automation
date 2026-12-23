@@ -51,7 +51,8 @@ export function buildStorageKey(organizationId: string, extension: string, now =
 function localPath(config: StorageConfig, key: string): string {
   const root = path.resolve(config.localDir);
   const resolved = path.resolve(root, key);
-  if (!resolved.startsWith(root + path.sep)) throw new Error("Khoá lưu trữ không hợp lệ");
+  const cmp = (s: string) => process.platform === "win32" ? s.toLowerCase() : s; // Windows không phân biệt hoa/thường ổ đĩa
+  if (!cmp(resolved).startsWith(cmp(root + path.sep))) throw new Error("Khoá lưu trữ không hợp lệ");
   return resolved;
 }
 

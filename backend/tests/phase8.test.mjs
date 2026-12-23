@@ -9,7 +9,8 @@ import { createHmac } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, copyFileSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import jwt from "jsonwebtoken";
 
 const { parseCookies, csrfMatches, sessionMaxAgeSeconds, SESSION_COOKIE, CSRF_COOKIE } =
@@ -68,13 +69,13 @@ test("xoá dữ liệu Facebook: xoá token + Page + tài khoản, ghi audit", a
 });
 
 test("generate-secrets: sinh đủ secret mạnh, chạy lại không đổi secret cũ", () => {
-  const root = new URL("../..", import.meta.url).pathname;
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..", ".."); // pathname hỏng trên Windows (/D:/...)
   const dir = mkdtempSync(join(tmpdir(), "asma-secrets-"));
   copyFileSync(join(root, ".env.production.example"), join(dir, ".env.production.example"));
   execFileSync("node", [join(root, "scripts/generate-secrets.mjs")], { cwd: dir, stdio: "pipe" });
   const first = readFileSync(join(dir, ".env.production"), "utf8");
   assert.ok(!first.includes("CHANGE_ME_GENERATED_BY_SCRIPT"));
-  const get = (k) => new RegExp("^" + k + "=(.*)$", "m").exec(first)[1];
+  const get = (k) => new RegExp("^" + k + "=(.*)$", "m").exec(first)[1].trim(); // CRLF trên Windows
   assert.ok(get("JWT_SECRET").length >= 32);
   assert.equal(Buffer.from(get("TOKEN_ENCRYPTION_KEY"), "base64").length, 32);
   assert.equal(get("MINIO_ROOT_PASSWORD"), get("S3_SECRET_KEY"));
@@ -84,7 +85,7 @@ test("generate-secrets: sinh đủ secret mạnh, chạy lại không đổi sec
 });
 
 test("deployment assets: compose prod chỉ Caddy mở cổng, có backup/restore/Caddyfile", () => {
-  const root = new URL("../..", import.meta.url).pathname;
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..", ".."); // pathname hỏng trên Windows (/D:/...)
   const compose = readFileSync(join(root, "docker-compose.prod.yml"), "utf8");
   assert.match(compose, /caddy:/);
   assert.match(compose, /"443:443"/);
