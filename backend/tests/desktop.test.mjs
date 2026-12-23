@@ -166,3 +166,15 @@ test("API desktop: status có banner/redirect, đăng ký mở bị chặn, sett
   assert.equal(health.desktop, true);
   assert.equal(health.checks.redis.status, "not_configured");
 });
+
+test("Prisma >= 6.2: Json trên SQLite chỉ được hỗ trợ từ 6.2.0", () => {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  for (const dep of ["prisma", "@prisma/client"]) {
+    const range = pkg.dependencies?.[dep] ?? pkg.devDependencies?.[dep] ?? "";
+    const m = range.match(/(\d+)\.(\d+)\./);
+    assert.ok(m, dep + " phải khai phiên bản rõ ràng");
+    const [major, minor] = [Number(m[1]), Number(m[2])];
+    assert.ok(major > 6 || (major === 6 && minor >= 2),
+      dep + " " + range + " quá cũ: Json/SQLite cần Prisma >= 6.2.0");
+  }
+});
