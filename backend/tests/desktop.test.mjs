@@ -117,7 +117,7 @@ test("queue adapter desktop: không Redis, health báo chạy trong app", async 
   assert.match(health.messageVi, /không cần Redis/);
 });
 
-test("schema SQLite: enum thành String có default chuỗi, Json giữ, @db.Decimal bỏ", () => {
+test("schema SQLite: enum thành String có default chuỗi, Json giữ, Decimal thành Float", () => {
   const out = toSqliteSchema([
     'datasource db { provider = "postgresql"; url = env("DATABASE_URL") }',
     "enum Role { ADMIN VIEWER }",
@@ -132,7 +132,8 @@ test("schema SQLite: enum thành String có default chuỗi, Json giữ, @db.Dec
   assert.ok(!/^enum /m.test(out));
   assert.match(out, /role String @default\("VIEWER"\)/);
   assert.match(out, /status String\?/);
-  assert.match(out, /price Decimal\?/);
+  assert.match(out, /price Float\?/);
+  assert.ok(!/\bDecimal\b/.test(out), "SQLite không hỗ trợ Decimal");
   assert.ok(!out.includes("@db.Decimal"));
   assert.match(out, /data Json\?/);
   // Schema thật đã sinh kèm repo cũng sạch enum.

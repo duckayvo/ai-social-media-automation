@@ -2,7 +2,8 @@
 // cho bản Windows. Khác biệt SQLite được xử lý trung thực:
 //  - enum không được SQLite/Prisma hỗ trợ -> String, @default(VALUE) -> @default("VALUE")
 //    (code ứng dụng đã dùng chuỗi enum ở mọi nơi; validation ở tầng service).
-//  - @db.Decimal(14,2) bỏ thuộc tính native, giữ Decimal (SQLite lưu dạng số).
+//  - Decimal KHÔNG được Prisma hỗ trợ trên SQLite (lỗi P1012 khi generate/migrate diff)
+//    -> Float, bỏ @db.Decimal(14,2). priceVnd là số tiền VND, Float đủ chính xác.
 //  - Json được Prisma hỗ trợ trên SQLite (lưu dạng text JSON) nên giữ nguyên.
 // Chạy: node scripts/generate-sqlite-schema.mjs
 import { readFileSync, writeFileSync } from "node:fs";
@@ -23,7 +24,8 @@ export function toSqliteSchema(source) {
     .replace(/datasource db \{[^}]*\}/,
       'datasource db { provider = "sqlite"; url = env("DATABASE_URL") }')
     .replace(/^enum\s+\w+\s*\{[^}]*\}\n/gm, "")
-    .replace(/\s+@db\.Decimal\([^)]*\)/g, "");
+    .replace(/\s+@db\.Decimal\([^)]*\)/g, "")
+    .replace(/\bDecimal(\?)?(?=\s)/g, "Float$1");
   for (const [name, values] of enums) {
     out = out.replace(new RegExp("\\b" + name + "(\\?)?(\\s+@default\\()([A-Z_]+)(\\))", "g"),
       (_m, opt, pre, value, post) => "String" + (opt ?? "") + pre + '"' + value + '"' + post);

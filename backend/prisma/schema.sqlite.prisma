@@ -160,7 +160,7 @@ model Product {
   organizationId String
   name String
   description String?
-  priceVnd Decimal? // only user-supplied; AI must never invent prices
+  priceVnd Float? // only user-supplied; AI must never invent prices
   attributes Json?
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
