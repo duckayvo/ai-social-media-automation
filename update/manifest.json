@@ -1,7 +1,7 @@
 {
-  "version": "0.9.1",
+  "version": "0.9.2",
   "minShellVersion": "0.9.1",
-  "notes": "Thêm cập nhật tự động trong app: từ bản này, sửa lỗi và tính năng mới áp dụng ngay trong Cài đặt hệ thống, không cần cài lại.",
+  "notes": "Sửa khoá ngoài tài khoản: chưa có tài khoản thì hiện thiết lập lần đầu, lỗi dữ liệu báo rõ kèm thử lại; thêm Quên mật khẩu bằng mã ghi vào tệp trên máy; cập nhật được ngay từ màn hình đăng nhập.",
   "depsFingerprint": "2bbac8da8ab88a00926d2c92f41049840a3ae252f6591567b896e5dacfeaf33e",
   "files": [
     {
@@ -41,8 +41,18 @@
     },
     {
       "path": "backend/dist/desktop/desktop.routes.js",
-      "sha256": "b7452d440d139296d8e83746807f31242d03fe94d5aa9fb353cce7fccb3d4194",
-      "size": 12682
+      "sha256": "ca80e874e763c47cf5887308e23ca196b368c33a711a5514d439b3bed9bb4caf",
+      "size": 19647
+    },
+    {
+      "path": "backend/dist/desktop/desktopAdminReset.d.ts",
+      "sha256": "90461530f6b1441fa9b2a81c38bc8d7f4e5a82ee43f9cf9e74146c21ca112e25",
+      "size": 1147
+    },
+    {
+      "path": "backend/dist/desktop/desktopAdminReset.js",
+      "sha256": "2a1c179822da0fb643e287a737b09facc74724eaffadb521690f1a45399d49d2",
+      "size": 4144
     },
     {
       "path": "backend/dist/desktop/desktopBootstrap.d.ts",
@@ -56,13 +66,13 @@
     },
     {
       "path": "backend/dist/desktop/desktopConfig.d.ts",
-      "sha256": "7776e7edd7a31a321b3c66a945b45ef8e9438b959f7069abe174bd465102ce87",
-      "size": 1505
+      "sha256": "8b4f6881201cddf52f9a687a40b57eaa5a7af424f75f9cdbae6ffbff91c15370",
+      "size": 2081
     },
     {
       "path": "backend/dist/desktop/desktopConfig.js",
-      "sha256": "caa16b1206b92ab2e507fc27cf1528bf062e8275b94b3d7cebf150901a7a3066",
-      "size": 2889
+      "sha256": "c8a03414d335808f5e0e813903e188ea2ee693bc50345c53f45a86582efb0494",
+      "size": 3599
     },
     {
       "path": "backend/dist/desktop/desktopScheduler.d.ts",
@@ -566,7 +576,7 @@
     },
     {
       "path": "backend/package.json",
-      "sha256": "855363ccf8c83ac73e58222e955ac2847707db62120b8194cd3575f58fc397d1",
+      "sha256": "1cef70db9de7a84ae1e55cf9cf21dc71af3b192c7464d5bd48b9499bf1f25609",
       "size": 1008
     },
     {
@@ -575,18 +585,18 @@
       "size": 16556
     },
     {
-      "path": "frontend/assets/index-cW-JqJ_j.js",
-      "sha256": "829829afa1ad8276f8b10d0933d5e80efa84b25ff14c04278a392efb5daa784f",
-      "size": 252832
+      "path": "frontend/assets/index-DK4SqRe8.css",
+      "sha256": "464f34806449da2f782d330c48fc99d1a516f849e8d7c187d6fc74dfaf6bc895",
+      "size": 20333
     },
     {
-      "path": "frontend/assets/index-qdpNYYSf.css",
-      "sha256": "128f55f9f2ec4d662c60838b8fbce74023fed56a0aed2b05bb0d250ffc2d1e80",
-      "size": 20091
+      "path": "frontend/assets/index-v46AV94b.js",
+      "sha256": "b1cd483d39e8f89561ee9359521596c9180936809974affb1cfbb534b1f26680",
+      "size": 258881
     },
     {
       "path": "frontend/index.html",
-      "sha256": "68b86499fd3e2321d506c64434bba74809f69b1e713e8c4836307a63236327b1",
+      "sha256": "4dd44828338321e1f0d02d81a7490c5d8fb15f809c838eba06d440e1e0efcf33",
       "size": 454
     }
   ]

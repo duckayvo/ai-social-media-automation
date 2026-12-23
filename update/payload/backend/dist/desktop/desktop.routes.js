@@ -1,6 +1,7 @@
 // API riêng của bản Windows: trạng thái, thiết lập lần đầu (tạo tổ chức +
 // quản trị viên, không mật khẩu mặc định), cài đặt Meta/AI nhập trong app.
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import jwt from "jsonwebtoken";
 import { getPrisma } from "../config/prisma.js";
@@ -8,7 +9,8 @@ import { env } from "../config/env.js";
 import { hashPassword } from "../utils/password.js";
 import { requireAuth, requirePermission } from "../middleware/auth.js";
 import { setSessionCookies } from "../utils/session.js";
-import { DESKTOP_BANNER_VI, desktopOAuthRedirectUri, isDesktopMode } from "./desktopConfig.js";
+import { DESKTOP_BANNER_VI, desktopOAuthRedirectUri, desktopSetupState, isDesktopMode, } from "./desktopConfig.js";
+import { clearAdminReset, requestAdminReset, verifyAdminResetCode, } from "./desktopAdminReset.js";
 import { getDesktopPaths } from "./desktopBootstrap.js";
 import { applyDesktopSettingsToEnv, loadDesktopSettings, maskedDesktopSettings, saveDesktopSettings, } from "./desktopSettings.js";
 import { countOverdueJobs } from "./desktopScheduler.js";
@@ -25,23 +27,151 @@ async function userCount() {
     const db = await getPrisma();
     return db.user.count({ where: { deletedAt: null } });
 }
-desktopRouter.get("/status", desktopOnly, async (_req, res) => {
-    let setupRequired = false;
-    let overdueJobs = 0;
-    try {
-        setupRequired = (await userCount()) === 0;
-        if (!setupRequired)
-            overdueJobs = await countOverdueJobs(await getPrisma());
+/** Quản trị viên đầu tiên (SUPER_ADMIN sớm nhất, không có thì người dùng
+ *  đầu tiên). Bản Windows một máy/một tổ chức nên đây là tài khoản chủ máy. */
+async function firstAdmin() {
+    const db = await getPrisma();
+    const member = await db.organizationMember.findFirst({
+        where: { role: "SUPER_ADMIN", deletedAt: null, user: { deletedAt: null } },
+        orderBy: { createdAt: "asc" },
+        include: { user: true },
+    }).catch(() => null);
+    if (member) {
+        return { userId: member.userId, email: member.user.email, organizationId: member.organizationId };
     }
-    catch { /* DB chưa sẵn sàng: frontend hiện lỗi qua /api/health */ }
-    res.json({
+    const user = await db.user.findFirst({
+        where: { deletedAt: null }, orderBy: { createdAt: "asc" },
+    }).catch(() => null);
+    return user ? { userId: user.id, email: user.email, organizationId: null } : null;
+}
+desktopRouter.get("/status", desktopOnly, async (_req, res) => {
+    const base = {
         desktop: true,
         bannerVi: DESKTOP_BANNER_VI,
-        setupRequired,
-        overdueJobs,
         oauthRedirectUri: desktopOAuthRedirectUri(),
         appDataDir: getDesktopPaths()?.appDataDir ?? null,
         version: currentAppVersion(),
+    };
+    let count = null;
+    try {
+        count = await userCount();
+    }
+    catch {
+        count = null;
+    }
+    const state = desktopSetupState(count);
+    if (!state.databaseReady) {
+        // Không đọc được DB: báo lỗi rõ ràng (503) để frontend hiện màn hình
+        // lỗi + thử lại + cập nhật, không âm thầm rơi về đăng nhập.
+        res.status(503).json({
+            ...base, ...state, overdueJobs: 0, adminEmail: null,
+            error: "Chưa mở được cơ sở dữ liệu trên máy. Hãy thoát hẳn app (chuột phải biểu tượng khay hệ thống > Thoát hẳn) rồi mở lại. Nếu vẫn lỗi, kiểm tra bản cập nhật ở dưới hoặc cài lại app — dữ liệu trong thư mục app-data không bị xoá khi cài đè.",
+        });
+        return;
+    }
+    let overdueJobs = 0;
+    let adminEmail = null;
+    if (!state.setupRequired) {
+        overdueJobs = await countOverdueJobs(await getPrisma()).catch(() => 0);
+        adminEmail = (await firstAdmin().catch(() => null))?.email ?? null;
+    }
+    res.json({ ...base, ...state, overdueJobs, adminEmail });
+});
+// --- Quên mật khẩu / đặt lại tài khoản quản trị (chỉ bản Windows) ---
+// Mã 6 số ghi vào tệp trong thư mục dữ liệu trên chính máy này: ai ngồi
+// trước máy, mở được thư mục dữ liệu mới đặt lại được. Không gửi mã qua
+// mạng. Giới hạn tần suất + mã hết hạn 15 phút + tối đa 5 lần thử sai.
+const adminResetLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, limit: 10,
+    standardHeaders: true, legacyHeaders: false,
+    message: { error: "Thử đặt lại mật khẩu quá nhiều lần. Hãy đợi 15 phút rồi thử lại." },
+});
+desktopRouter.post("/admin-reset/request", desktopOnly, adminResetLimiter, async (_req, res) => {
+    const paths = getDesktopPaths();
+    if (!paths) {
+        res.status(503).json({ error: "Bản Windows chưa khởi tạo xong thư mục dữ liệu" });
+        return;
+    }
+    let count = null;
+    try {
+        count = await userCount();
+    }
+    catch {
+        count = null;
+    }
+    const state = desktopSetupState(count);
+    if (!state.databaseReady) {
+        res.status(503).json({ error: "Chưa mở được cơ sở dữ liệu trên máy. Hãy thoát hẳn app rồi mở lại." });
+        return;
+    }
+    if (state.setupRequired) {
+        res.status(409).json({
+            setupRequired: true,
+            error: "App chưa được thiết lập tài khoản quản trị. Hãy tạo tài khoản ở màn hình thiết lập lần đầu.",
+        });
+        return;
+    }
+    const admin = await firstAdmin().catch(() => null);
+    const { codeFile, expiresAt } = requestAdminReset(paths.appDataDir);
+    res.json({
+        codeFile, expiresAt, adminEmail: admin?.email ?? null,
+        message: "Đã ghi mã 6 số vào tệp trên máy này. Mở tệp, nhập mã cùng mật khẩu mới vào app. Mã hết hạn sau 15 phút.",
+    });
+});
+const adminResetConfirmSchema = z.object({
+    code: z.string().regex(/^\d{6}$/, "Mã gồm đúng 6 chữ số"),
+    newPassword: z.string().min(10, "Mật khẩu phải dài ít nhất 10 ký tự").max(128)
+        .regex(/[A-Za-z]/, "Mật khẩu cần có chữ").regex(/[0-9]/, "Mật khẩu cần có số"),
+});
+desktopRouter.post("/admin-reset/confirm", desktopOnly, adminResetLimiter, async (req, res) => {
+    const paths = getDesktopPaths();
+    if (!paths) {
+        res.status(503).json({ error: "Bản Windows chưa khởi tạo xong thư mục dữ liệu" });
+        return;
+    }
+    const parsed = adminResetConfirmSchema.safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ" });
+        return;
+    }
+    const verified = verifyAdminResetCode(paths.appDataDir, parsed.data.code);
+    if (!verified.ok) {
+        const messages = {
+            no_code: "Chưa có mã đặt lại nào đang hiệu lực. Hãy bấm lấy mã trước.",
+            expired: "Mã đã hết hạn (15 phút). Hãy lấy mã mới.",
+            wrong_code: "Mã không đúng" + (verified.attemptsLeft !== undefined
+                ? ", còn " + verified.attemptsLeft + " lần thử." : "."),
+            too_many_attempts: "Nhập sai mã quá nhiều lần, mã đã bị huỷ. Hãy lấy mã mới.",
+        };
+        res.status(400).json({ error: messages[verified.reason] });
+        return;
+    }
+    const admin = await firstAdmin().catch(() => null);
+    if (!admin) {
+        clearAdminReset(paths.appDataDir);
+        res.status(409).json({
+            setupRequired: true,
+            error: "App chưa có tài khoản quản trị. Hãy tạo tài khoản ở màn hình thiết lập lần đầu.",
+        });
+        return;
+    }
+    const passwordHash = await hashPassword(parsed.data.newPassword);
+    const db = await getPrisma();
+    await db.user.update({
+        where: { id: admin.userId },
+        data: { passwordHash, isActive: true, deletedAt: null },
+    });
+    clearAdminReset(paths.appDataDir);
+    await db.auditLog.create({
+        data: {
+            organizationId: admin.organizationId, userId: admin.userId,
+            action: "desktop.admin_reset", status: "SUCCESS",
+            details: { method: "local_code_file" },
+        },
+    }).catch(() => undefined);
+    res.json({
+        adminEmail: admin.email,
+        message: "Đã đặt lại mật khẩu cho tài khoản " + admin.email + ". Đăng nhập bằng mật khẩu mới nhé.",
     });
 });
 const setupSchema = z.object({
@@ -194,7 +324,17 @@ function scheduleRestart(res, body) {
         setTimeout(() => process.exit(RESTART_EXIT_CODE), 600).unref?.();
     }
 }
-desktopRouter.get("/update/check", desktopOnly, requireAuth, requirePermission("settings:manage"), async (_req, res) => {
+// Kiểm tra/áp dụng cập nhật KHÔNG cần đăng nhập: người bị khoá ngoài màn
+// hình đăng nhập vẫn nhận được bản sửa lỗi. An toàn vì payload chỉ tải từ
+// repo GitHub chính thức đã ghim cứng, kiểm SHA-256 từng tệp, backend chỉ
+// nghe 127.0.0.1, và UI vẫn bắt bấm xác nhận. Quay lui (rollback) giữ yêu
+// cầu đăng nhập quản trị; bản hỏng tự quay lui lúc khởi động đã có sẵn.
+const updateApplyLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, limit: 5,
+    standardHeaders: true, legacyHeaders: false,
+    message: { error: "Thử cập nhật quá nhiều lần. Hãy đợi 15 phút rồi thử lại." },
+});
+desktopRouter.get("/update/check", desktopOnly, async (_req, res) => {
     try {
         const { result, paths } = await checkForUpdate();
         res.json({ ...result, previousVersion: previousOverrideVersion(paths.appDataDir) });
@@ -206,7 +346,7 @@ desktopRouter.get("/update/check", desktopOnly, requireAuth, requirePermission("
         });
     }
 });
-desktopRouter.post("/update/apply", desktopOnly, requireAuth, requirePermission("settings:manage"), async (req, res) => {
+desktopRouter.post("/update/apply", desktopOnly, updateApplyLimiter, async (_req, res) => {
     try {
         const { manifest, result, paths } = await checkForUpdate();
         if (!result.updateAvailable) {
@@ -225,7 +365,7 @@ desktopRouter.post("/update/apply", desktopOnly, requireAuth, requirePermission(
         });
         const db = await getPrisma().catch(() => null);
         await db?.auditLog.create({
-            data: { organizationId: req.auth.organizationId, userId: req.auth.userId,
+            data: { organizationId: null, userId: null,
                 action: "desktop.update.apply", status: "SUCCESS",
                 details: { version: applied.version, downloadedFiles: applied.downloadedFiles } },
         }).catch(() => undefined);

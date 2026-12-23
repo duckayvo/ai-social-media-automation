@@ -9,6 +9,17 @@ export const DESKTOP_BANNER_VI = "Bản Windows — chạy trên máy của bạ
 export function isDesktopMode(env = process.env) {
     return (env.DESKTOP_MODE ?? "").trim().toLowerCase() === "true";
 }
+/** Trạng thái thiết lập lần đầu từ số người dùng trong DB.
+ *  null = chưa đọc được DB: frontend phải hiện lỗi + thử lại, TUYỆT ĐỐI
+ *  không rơi về màn hình đăng nhập (người dùng chưa có tài khoản sẽ bị
+ *  khoá ngoài mà không hiểu vì sao). 0 = chưa thiết lập, hiện màn hình
+ *  tạo tài khoản quản trị. >0 = đã thiết lập, hiện đăng nhập. */
+export function desktopSetupState(userCount) {
+    if (userCount === null || !Number.isFinite(userCount) || userCount < 0) {
+        return { databaseReady: false, setupRequired: false };
+    }
+    return { databaseReady: true, setupRequired: userCount === 0 };
+}
 /** Thư mục dữ liệu mặc định theo hệ điều hành (Windows: %APPDATA%). */
 export function resolveAppDataDir(env = process.env, platform = process.platform, homedir = "") {
     const override = (env.APP_DATA_DIR ?? "").trim();

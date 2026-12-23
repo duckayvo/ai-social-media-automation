@@ -13,6 +13,20 @@ export function isDesktopMode(env: NodeJS.ProcessEnv = process.env): boolean {
   return (env.DESKTOP_MODE ?? "").trim().toLowerCase() === "true";
 }
 
+/** Trạng thái thiết lập lần đầu từ số người dùng trong DB.
+ *  null = chưa đọc được DB: frontend phải hiện lỗi + thử lại, TUYỆT ĐỐI
+ *  không rơi về màn hình đăng nhập (người dùng chưa có tài khoản sẽ bị
+ *  khoá ngoài mà không hiểu vì sao). 0 = chưa thiết lập, hiện màn hình
+ *  tạo tài khoản quản trị. >0 = đã thiết lập, hiện đăng nhập. */
+export function desktopSetupState(userCount: number | null): {
+  databaseReady: boolean; setupRequired: boolean;
+} {
+  if (userCount === null || !Number.isFinite(userCount) || userCount < 0) {
+    return { databaseReady: false, setupRequired: false };
+  }
+  return { databaseReady: true, setupRequired: userCount === 0 };
+}
+
 export interface DesktopPaths {
   appDataDir: string;
   databaseFile: string;

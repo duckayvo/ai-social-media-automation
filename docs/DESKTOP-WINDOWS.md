@@ -94,3 +94,6 @@ và không tạo nội dung giả; các chức năng khác vẫn dùng bình th�
 | Báo chưa cấu hình Meta App | Nhập App ID/Secret trong Cài đặt hệ thống rồi kết nối lại |
 | Bài hẹn giờ không đăng | Máy có tắt/thoát hẳn app không; mở app để đăng bù, xem Nhật ký hoạt động |
 | Token hết hạn | Quản lý Fanpage → Kết nối lại |
+| Quên mật khẩu quản trị | Màn hình đăng nhập → **Quên mật khẩu / Đặt lại tài khoản quản trị** → lấy mã (app ghi mã 6 số vào tệp `ma-dat-lai-mat-khau.txt` trong thư mục dữ liệu trên chính máy này) → mở tệp, nhập mã + mật khẩu mới. Mã hết hạn 15 phút, dùng một lần. Ai mở được thư mục dữ liệu trên máy đều đặt lại được — đừng gửi mã cho người khác |
+| Mở app báo chưa mở được dữ liệu | Thoát hẳn ở khay hệ thống rồi mở lại; vẫn lỗi thì bấm **Kiểm tra bản cập nhật** ngay trên màn hình lỗi để nhận bản sửa, hoặc cài đè bộ cài mới (dữ liệu giữ nguyên) |
+| Chưa tạo tài khoản mà app đòi đăng nhập | Từ bản 0.9.2 app tự hiện màn hình thiết lập lần đầu khi chưa có tài khoản; bản cũ hơn hãy cập nhật hoặc cài đè bộ cài mới |

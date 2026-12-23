@@ -13,6 +13,12 @@ import { apiFetch, apiLogout } from "./lib/api";
 import LegalPage, { type LegalKind } from "./pages/LegalPage";
 import DesktopSetupPage from "./pages/DesktopSetupPage";
 import SettingsPage from "./pages/SettingsPage";
+import DesktopUpdatePanel from "./components/DesktopUpdatePanel";
+
+interface DesktopStatus {
+  bannerVi: string; setupRequired: boolean; overdueJobs: number;
+  databaseReady?: boolean; adminEmail?: string | null; version?: string;
+}
 
 const NAV = [
   { key: "overview", label: "Tổng quan", phase: "Phase 1", desc: "Trạng thái hệ thống và các bước tiếp theo." },
@@ -34,11 +40,28 @@ export default function App() {
   const [active, setActive] = useState<string>("overview");
   const [loggedIn, setLoggedIn] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [desktop, setDesktop] = useState<{ bannerVi: string; setupRequired: boolean; overdueJobs: number } | null>(null);
-  useEffect(() => {
-    apiFetch<{ bannerVi: string; setupRequired: boolean; overdueJobs: number }>("/api/desktop/status")
-      .then(setDesktop).catch(() => setDesktop(null));
-  }, []);
+  // null = bản máy chủ (VPS); "loading" = đang kiểm tra; "error" = bản
+  // Windows nhưng chưa đọc được trạng thái/DB — hiện lỗi + thử lại, không
+  // âm thầm rơi về màn hình đăng nhập.
+  const [desktop, setDesktop] = useState<DesktopStatus | null | "loading" | "error">("loading");
+  const [desktopError, setDesktopError] = useState("");
+  const loadDesktop = () => {
+    setDesktop("loading");
+    apiFetch<DesktopStatus>("/api/desktop/status")
+      .then(setDesktop)
+      .catch(async (err) => {
+        // Phân biệt bản VPS (endpoint desktop 404) với bản Windows lỗi DB:
+        // /api/health cho biết có phải desktop hay không.
+        const health = await apiFetch<{ desktop?: boolean }>("/api/health").catch(() => null);
+        if (health?.desktop) {
+          setDesktopError(err instanceof Error ? err.message : "Chưa đọc được trạng thái app trên máy.");
+          setDesktop("error");
+        } else {
+          setDesktop(null);
+        }
+      });
+  };
+  useEffect(loadDesktop, []);
   useEffect(() => {
     apiFetch("/api/auth/me").then(() => setLoggedIn(true)).catch(() => setLoggedIn(false))
       .finally(() => setCheckingSession(false));
@@ -53,10 +76,10 @@ export default function App() {
   const current = NAV.find((n) => n.key === active) ?? NAV[0];
   return (
     <div className="min-h-screen">
-      {desktop
+      {desktop && desktop !== "loading" && desktop !== "error"
         ? <div role="status" className="bg-violet-100 px-4 py-2 text-center text-sm font-medium text-violet-900 dark:bg-violet-900/40 dark:text-violet-100">{desktop.bannerVi}</div>
-        : <ModeBanner />}
-      {desktop && desktop.overdueJobs > 0 && (
+        : desktop === null ? <ModeBanner /> : null}
+      {desktop && desktop !== "loading" && desktop !== "error" && desktop.overdueJobs > 0 && (
         <div role="alert" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">
           Có {desktop.overdueJobs} bài hẹn giờ bị quá hạn khi máy tắt/app đóng — hệ thống đang đăng bù ngay bây giờ.
         </div>
@@ -77,10 +100,28 @@ export default function App() {
           )}
         </div>
       </header>
-      {checkingSession ? <p className="px-4 py-10 text-center text-slate-500">Đang kiểm tra phiên đăng nhập…</p>
-        : desktop?.setupRequired && !loggedIn
+      {checkingSession || desktop === "loading"
+        ? <p className="px-4 py-10 text-center text-slate-500">Đang kiểm tra phiên đăng nhập…</p>
+        : desktop === "error" && !loggedIn ? (
+          <main className="mx-auto max-w-md px-4 py-10">
+            <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-800 dark:border-red-900 dark:bg-red-900/30 dark:text-red-200">
+              <h1 className="mb-2 text-lg font-bold">Chưa mở được dữ liệu trên máy</h1>
+              <p>{desktopError}</p>
+              <button onClick={loadDesktop}
+                className="mt-4 rounded-lg bg-brand-500 px-4 py-2 font-semibold text-white hover:bg-brand-600">
+                Thử lại
+              </button>
+            </div>
+            <DesktopUpdatePanel />
+          </main>
+        )
+        : desktop && desktop !== "error" && desktop.setupRequired && !loggedIn
           ? <DesktopSetupPage onDone={() => { setLoggedIn(true); setDesktop({ ...desktop, setupRequired: false }); }} />
-          : !loggedIn ? <AuthPage onLoggedIn={() => setLoggedIn(true)} desktop={Boolean(desktop)} /> : (
+          : !loggedIn ? (
+            <AuthPage onLoggedIn={() => setLoggedIn(true)}
+              desktop={Boolean(desktop && desktop !== "error")}
+              adminEmail={desktop && desktop !== "error" ? desktop.adminEmail ?? null : null} />
+          ) : (
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 md:flex-row">
           <nav aria-label="Điều hướng chính" className="flex gap-1 overflow-x-auto md:w-64 md:flex-col">
             {NAV.map((item) => (
