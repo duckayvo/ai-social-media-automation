@@ -15,7 +15,7 @@ import {
 import {
   clearAdminReset, requestAdminReset, verifyAdminResetCode,
 } from "./desktopAdminReset.js";
-import { getDesktopPaths } from "./desktopBootstrap.js";
+import { ensureDesktopDatabase, getDesktopPaths, getLastDatabaseError, recordDatabaseError, sanitizeDbError } from "./desktopBootstrap.js";
 import {
   applyDesktopSettingsToEnv, loadDesktopSettings, maskedDesktopSettings,
   saveDesktopSettings, type DesktopSettings,
@@ -68,13 +68,28 @@ desktopRouter.get("/status", desktopOnly, async (_req, res) => {
     version: currentAppVersion(),
   };
   let count: number | null = null;
-  try { count = await userCount(); } catch { count = null; }
+  let liveError: string | null = null;
+  try { count = await userCount(); } catch (err) {
+    // Tự phục hồi: thử tạo bảng ngay tại đây (init.sql/SQL nhúng) rồi đếm lại,
+    // để nút Thử lại thật sự sửa được thay vì chỉ báo lỗi lặp lại.
+    try {
+      await ensureDesktopDatabase(await getPrisma(),
+        (process.env.DESKTOP_INIT_SQL ?? "").trim(),
+        (process.env.DESKTOP_MIGRATIONS_DIR ?? "").trim());
+      count = await userCount();
+    } catch (healErr) {
+      count = null;
+      liveError = recordDatabaseError(healErr, getDesktopPaths()?.logFile);
+      void err;
+    }
+  }
   const state = desktopSetupState(count);
   if (!state.databaseReady) {
     // Không đọc được DB: báo lỗi rõ ràng (503) để frontend hiện màn hình
     // lỗi + thử lại + cập nhật, không âm thầm rơi về đăng nhập.
     res.status(503).json({
       ...base, ...state, overdueJobs: 0, adminEmail: null,
+      errorDetail: getLastDatabaseError() ?? liveError,
       error: "Chưa mở được cơ sở dữ liệu trên máy. Hãy thoát hẳn app (chuột phải biểu tượng khay hệ thống > Thoát hẳn) rồi mở lại. Nếu vẫn lỗi, kiểm tra bản cập nhật ở dưới hoặc cài lại app — dữ liệu trong thư mục app-data không bị xoá khi cài đè.",
     });
     return;
@@ -102,7 +117,21 @@ desktopRouter.post("/admin-reset/request", desktopOnly, adminResetLimiter, async
   const paths = getDesktopPaths();
   if (!paths) { res.status(503).json({ error: "Bản Windows chưa khởi tạo xong thư mục dữ liệu" }); return; }
   let count: number | null = null;
-  try { count = await userCount(); } catch { count = null; }
+  let liveError: string | null = null;
+  try { count = await userCount(); } catch (err) {
+    // Tự phục hồi: thử tạo bảng ngay tại đây (init.sql/SQL nhúng) rồi đếm lại,
+    // để nút Thử lại thật sự sửa được thay vì chỉ báo lỗi lặp lại.
+    try {
+      await ensureDesktopDatabase(await getPrisma(),
+        (process.env.DESKTOP_INIT_SQL ?? "").trim(),
+        (process.env.DESKTOP_MIGRATIONS_DIR ?? "").trim());
+      count = await userCount();
+    } catch (healErr) {
+      count = null;
+      liveError = recordDatabaseError(healErr, getDesktopPaths()?.logFile);
+      void err;
+    }
+  }
   const state = desktopSetupState(count);
   if (!state.databaseReady) {
     res.status(503).json({ error: "Chưa mở được cơ sở dữ liệu trên máy. Hãy thoát hẳn app rồi mở lại." });

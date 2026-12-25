@@ -18,7 +18,7 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 const PORT: u16 = 47821;
 /// Version vỏ app + code đóng gói trong bộ cài này. Override trong app-data
 /// chỉ được chạy khi version mới hơn số này.
-const SHELL_VERSION: &str = "0.9.2";
+const SHELL_VERSION: &str = "0.9.3";
 /// Backend thoát với mã này = yêu cầu khởi động lại (vừa cập nhật/quay lui).
 const RESTART_EXIT_CODE: i32 = 42;
 

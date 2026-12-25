@@ -1,6 +1,6 @@
 // Khởi động bản Windows: tự sinh khoá máy lần đầu, trỏ DB/media vào
 // app-data, nạp cài đặt Meta/AI đã mã hoá. Không cần .env, không cần VPS.
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
 import { randomBytes } from "node:crypto";
@@ -9,6 +9,7 @@ import {
   resolveAppDataDir, sqliteDatabaseUrl, type DesktopPaths,
 } from "./desktopConfig.js";
 import { applyDesktopSettingsToEnv, loadDesktopSettings } from "./desktopSettings.js";
+import { EMBEDDED_INIT_SQL } from "./embeddedInitSql.js";
 
 export interface DesktopSecrets { jwtSecret: string; tokenEncryptionKey: string }
 
@@ -56,29 +57,103 @@ export function bootstrapDesktopEnv(env: NodeJS.ProcessEnv = process.env): Deskt
   return paths;
 }
 
-/** Tạo bảng SQLite lần đầu từ init.sql đóng gói kèm app (sinh lúc build từ
- *  schema.sqlite.prisma). Đã có bảng thì bỏ qua — dữ liệu cũ giữ nguyên. */
+/** Giải mã tệp SQL bất kể mã hoá lúc đóng gói: UTF-16LE/BE (PowerShell
+ *  `>` trên Windows), UTF-8 có/không BOM. Trả text UTF-8 sạch. */
+export function decodeSqlBuffer(buf: Buffer): string {
+  if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) return buf.toString("utf16le").replace(/^\uFEFF/, "");
+  if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) {
+    const swapped = Buffer.alloc(buf.length);
+    for (let i = 0; i + 1 < buf.length; i += 2) { swapped[i] = buf[i + 1]; swapped[i + 1] = buf[i]; }
+    return swapped.toString("utf16le").replace(/^\uFEFF/, "");
+  }
+  // UTF-16 không BOM: nhiều byte 0 xen kẽ.
+  if (buf.length >= 4) {
+    let evenZeros = 0, oddZeros = 0;
+    const n = Math.min(buf.length, 512);
+    for (let i = 0; i < n; i++) if (buf[i] === 0) (i % 2 === 0 ? evenZeros++ : oddZeros++);
+    if (oddZeros > n / 8 && evenZeros === 0) return buf.toString("utf16le");
+    if (evenZeros > n / 8 && oddZeros === 0) {
+      const swapped = Buffer.alloc(buf.length);
+      for (let i = 0; i + 1 < buf.length; i += 2) { swapped[i] = buf[i + 1]; swapped[i + 1] = buf[i]; }
+      return swapped.toString("utf16le");
+    }
+  }
+  return buf.toString("utf8").replace(/^\uFEFF/, "");
+}
+
+/** Tách câu lệnh SQL: bỏ dòng chú thích `-- ...` NHƯNG giữ câu lệnh sau
+ *  chú thích (Prisma sinh "-- CreateTable\\nCREATE TABLE ..." — bản cũ lọc
+ *  bỏ cả khối bắt đầu bằng -- nên không bảng nào được tạo). */
+export function splitSqlStatements(sql: string): string[] {
+  const withoutComments = sql.split("\n")
+    .filter((line) => !line.trim().startsWith("--")).join("\n");
+  return withoutComments.split(/;\s*\n/).map((s) => s.trim().replace(/;$/, ""))
+    .filter((s) => s.length > 0);
+}
+
+/** Rút gọn lỗi DB để hiện trên màn hình/ghi log: bỏ đường dẫn dài, cắt ngắn,
+ *  không chứa secret (lỗi Prisma/SQLite không mang token). */
+export function sanitizeDbError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? "unknown");
+  return raw.replace(/\s+/g, " ").trim().slice(0, 500);
+}
+
+let lastDatabaseError: string | null = null;
+export function getLastDatabaseError(): string | null { return lastDatabaseError; }
+export function recordDatabaseError(err: unknown, logFile?: string): string {
+  lastDatabaseError = sanitizeDbError(err);
+  if (logFile) {
+    try {
+      appendFileSync(logFile, new Date().toISOString() +
+        " [desktop] lỗi cơ sở dữ liệu: " + lastDatabaseError + "\n");
+    } catch { /* log không ghi được thì bỏ qua */ }
+  }
+  return lastDatabaseError;
+}
+export function clearDatabaseError(): void { lastDatabaseError = null; }
+
+/** Tạo bảng SQLite lần đầu. Ưu tiên init.sql đóng gói (tự giải mã mọi mã
+ *  hoá); thiếu/hỏng/không tạo được bảng users thì dùng SQL nhúng sẵn trong
+ *  backend (embeddedInitSql) — payload cập nhật trong app mang theo nên sửa
+ *  được mà không cần cài lại bộ cài. Đã có bảng users thì bỏ qua. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function ensureDesktopDatabase(
   db: any, initSqlPath: string, migrationsDir = "",
-): Promise<{ created: boolean; appliedMigrations: string[] }> {
-  const rows = await db.$queryRawUnsafe(
-    "SELECT name FROM sqlite_master WHERE type='table' AND name='users'");
-  const exists = Array.isArray(rows) && rows.length > 0;
+): Promise<{ created: boolean; appliedMigrations: string[]; source: "existing" | "init.sql" | "embedded" }> {
+  const hasUsers = async (): Promise<boolean> => {
+    const rows = await db.$queryRawUnsafe(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='users'");
+    return Array.isArray(rows) && rows.length > 0;
+  };
   let created = false;
-  if (!exists) {
-    if (!existsSync(initSqlPath)) {
-      throw new Error("Thiếu tệp khởi tạo cơ sở dữ liệu (init.sql) trong bản cài đặt. Hãy cài lại app.");
+  let source: "existing" | "init.sql" | "embedded" = "existing";
+  if (!(await hasUsers())) {
+    let initError: unknown = null;
+    if (initSqlPath && existsSync(initSqlPath)) {
+      try {
+        const statements = splitSqlStatements(decodeSqlBuffer(readFileSync(initSqlPath)));
+        if (statements.length === 0) throw new Error("init.sql rỗng sau khi giải mã");
+        for (const statement of statements) await db.$executeRawUnsafe(statement);
+        if (!(await hasUsers())) throw new Error("init.sql chạy xong nhưng chưa có bảng users");
+        created = true; source = "init.sql";
+      } catch (err) { initError = err; }
     }
-    const sql = readFileSync(initSqlPath, "utf8");
-    const statements = sql.split(/;\s*\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith("--"));
-    for (const statement of statements) {
-      await db.$executeRawUnsafe(statement);
+    if (!created) {
+      // Tự phục hồi bằng SQL nhúng (IF NOT EXISTS nên chạy dở dang cũng an toàn).
+      try {
+        for (const statement of EMBEDDED_INIT_SQL) await db.$executeRawUnsafe(statement);
+      } catch (err) {
+        throw new Error("Không tạo được bảng dữ liệu" +
+          (initError ? " (init.sql: " + sanitizeDbError(initError) + ")" : "") +
+          " — SQL nhúng: " + sanitizeDbError(err));
+      }
+      if (!(await hasUsers())) throw new Error("SQL nhúng chạy xong nhưng chưa có bảng users");
+      created = true; source = "embedded";
     }
-    created = true;
   }
   const appliedMigrations = await applyDesktopMigrations(db, migrationsDir, created);
-  return { created, appliedMigrations };
+  clearDatabaseError();
+  return { created, appliedMigrations, source };
 }
 
 /** Migration SQLite đánh số (backend/prisma/migrations/NNNN_ten.sql) đi kèm
@@ -102,8 +177,7 @@ export async function applyDesktopMigrations(
   for (const file of files) {
     if (done.has(file)) continue;
     if (!freshDatabase) {
-      const sql = readFileSync(join(migrationsDir, file), "utf8");
-      const statements = sql.split(/;\s*\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith("--"));
+      const statements = splitSqlStatements(decodeSqlBuffer(readFileSync(join(migrationsDir, file))));
       for (const statement of statements) {
         await db.$executeRawUnsafe(statement);
       }

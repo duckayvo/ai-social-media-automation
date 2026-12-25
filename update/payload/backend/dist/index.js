@@ -2,17 +2,18 @@ import { isDesktopMode } from "./desktop/desktopConfig.js";
 // Bản Windows: bootstrap (app-data, khoá máy, SQLite, cài đặt Meta/AI)
 // phải chạy TRƯỚC khi nạp app để mọi module đọc đúng cấu hình.
 if (isDesktopMode()) {
-    const { bootstrapDesktopEnv, ensureDesktopDatabase } = await import("./desktop/desktopBootstrap.js");
+    const { bootstrapDesktopEnv, ensureDesktopDatabase, recordDatabaseError } = await import("./desktop/desktopBootstrap.js");
     const paths = bootstrapDesktopEnv();
     const { getPrisma } = await import("./config/prisma.js");
     const initSql = (process.env.DESKTOP_INIT_SQL ?? "").trim();
     try {
         const db = await getPrisma();
-        const { created } = await ensureDesktopDatabase(db, initSql, (process.env.DESKTOP_MIGRATIONS_DIR ?? "").trim());
-        console.log("[desktop] dữ liệu tại " + paths.appDataDir + (created ? " (đã tạo cơ sở dữ liệu lần đầu)" : ""));
+        const { created, source } = await ensureDesktopDatabase(db, initSql, (process.env.DESKTOP_MIGRATIONS_DIR ?? "").trim());
+        console.log("[desktop] dữ liệu tại " + paths.appDataDir +
+            (created ? " (đã tạo cơ sở dữ liệu lần đầu bằng " + source + ")" : ""));
     }
     catch (err) {
-        console.error("[desktop] không khởi tạo được cơ sở dữ liệu:", err instanceof Error ? err.message : "unknown");
+        console.error("[desktop] không khởi tạo được cơ sở dữ liệu:", recordDatabaseError(err, paths.logFile));
     }
 }
 const { createApp } = await import("./app.js");

@@ -11,7 +11,7 @@ import { requireAuth, requirePermission } from "../middleware/auth.js";
 import { setSessionCookies } from "../utils/session.js";
 import { DESKTOP_BANNER_VI, desktopOAuthRedirectUri, desktopSetupState, isDesktopMode, } from "./desktopConfig.js";
 import { clearAdminReset, requestAdminReset, verifyAdminResetCode, } from "./desktopAdminReset.js";
-import { getDesktopPaths } from "./desktopBootstrap.js";
+import { ensureDesktopDatabase, getDesktopPaths, getLastDatabaseError, recordDatabaseError } from "./desktopBootstrap.js";
 import { applyDesktopSettingsToEnv, loadDesktopSettings, maskedDesktopSettings, saveDesktopSettings, } from "./desktopSettings.js";
 import { countOverdueJobs } from "./desktopScheduler.js";
 import { RESTART_EXIT_CODE, applyUpdate, currentAppVersion, depsFingerprintOf, evaluateManifest, fetchManifest, lastFailedUpdateVersion, previousOverrideVersion, rollbackUpdate, } from "./desktopUpdate.js";
@@ -53,11 +53,22 @@ desktopRouter.get("/status", desktopOnly, async (_req, res) => {
         version: currentAppVersion(),
     };
     let count = null;
+    let liveError = null;
     try {
         count = await userCount();
     }
-    catch {
-        count = null;
+    catch (err) {
+        // Tự phục hồi: thử tạo bảng ngay tại đây (init.sql/SQL nhúng) rồi đếm lại,
+        // để nút Thử lại thật sự sửa được thay vì chỉ báo lỗi lặp lại.
+        try {
+            await ensureDesktopDatabase(await getPrisma(), (process.env.DESKTOP_INIT_SQL ?? "").trim(), (process.env.DESKTOP_MIGRATIONS_DIR ?? "").trim());
+            count = await userCount();
+        }
+        catch (healErr) {
+            count = null;
+            liveError = recordDatabaseError(healErr, getDesktopPaths()?.logFile);
+            void err;
+        }
     }
     const state = desktopSetupState(count);
     if (!state.databaseReady) {
@@ -65,6 +76,7 @@ desktopRouter.get("/status", desktopOnly, async (_req, res) => {
         // lỗi + thử lại + cập nhật, không âm thầm rơi về đăng nhập.
         res.status(503).json({
             ...base, ...state, overdueJobs: 0, adminEmail: null,
+            errorDetail: getLastDatabaseError() ?? liveError,
             error: "Chưa mở được cơ sở dữ liệu trên máy. Hãy thoát hẳn app (chuột phải biểu tượng khay hệ thống > Thoát hẳn) rồi mở lại. Nếu vẫn lỗi, kiểm tra bản cập nhật ở dưới hoặc cài lại app — dữ liệu trong thư mục app-data không bị xoá khi cài đè.",
         });
         return;
@@ -93,11 +105,22 @@ desktopRouter.post("/admin-reset/request", desktopOnly, adminResetLimiter, async
         return;
     }
     let count = null;
+    let liveError = null;
     try {
         count = await userCount();
     }
-    catch {
-        count = null;
+    catch (err) {
+        // Tự phục hồi: thử tạo bảng ngay tại đây (init.sql/SQL nhúng) rồi đếm lại,
+        // để nút Thử lại thật sự sửa được thay vì chỉ báo lỗi lặp lại.
+        try {
+            await ensureDesktopDatabase(await getPrisma(), (process.env.DESKTOP_INIT_SQL ?? "").trim(), (process.env.DESKTOP_MIGRATIONS_DIR ?? "").trim());
+            count = await userCount();
+        }
+        catch (healErr) {
+            count = null;
+            liveError = recordDatabaseError(healErr, getDesktopPaths()?.logFile);
+            void err;
+        }
     }
     const state = desktopSetupState(count);
     if (!state.databaseReady) {

@@ -33,7 +33,7 @@ jobs:
           npm ci
           node ../scripts/generate-sqlite-schema.mjs
           npx prisma generate --schema prisma/schema.sqlite.prisma
-          npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.sqlite.prisma --script > prisma/init.sql
+          node -e "const {execFileSync}=require('node:child_process');const {writeFileSync}=require('node:fs');writeFileSync('prisma/init.sql',execFileSync('npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.sqlite.prisma --script',{shell:true}))"
           npm run build
           npm test
 

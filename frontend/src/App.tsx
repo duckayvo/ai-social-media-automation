@@ -106,7 +106,7 @@ export default function App() {
           <main className="mx-auto max-w-md px-4 py-10">
             <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-800 dark:border-red-900 dark:bg-red-900/30 dark:text-red-200">
               <h1 className="mb-2 text-lg font-bold">Chưa mở được dữ liệu trên máy</h1>
-              <p>{desktopError}</p>
+              <p className="whitespace-pre-line">{desktopError}</p>
               <button onClick={loadDesktop}
                 className="mt-4 rounded-lg bg-brand-500 px-4 py-2 font-semibold text-white hover:bg-brand-600">
                 Thử lại

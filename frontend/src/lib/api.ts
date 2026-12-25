@@ -32,7 +32,11 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as { error?: string }).error ?? "Đã xảy ra lỗi, vui lòng thử lại");
+  if (!res.ok) {
+    const detail = (data as { errorDetail?: string }).errorDetail;
+    throw new Error(((data as { error?: string }).error ?? "Đã xảy ra lỗi, vui lòng thử lại") +
+      (detail ? "\nChi tiết kỹ thuật: " + detail : ""));
+  }
   return data as T;
 }
 
